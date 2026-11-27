@@ -3,7 +3,6 @@
 #include "Health.h"
 #include "Interface/IInputActions.h"
 #include "SceneGraph/Component.h"
-#include "SceneGraph/Scene.h"
 
 #include <functional>
 
@@ -15,13 +14,14 @@ public:
 	/// <summary>
 	/// onRetryは、リトライのキーが押されたときに呼ぶ処理。
 	/// </summary>
-	GameRule(KujataEngine::Scene* scene, KujataEngine::IInputActions* inputActions, Health* playerHealth, std::function<void()> onRetry);
+	GameRule(Health* playerHealth, std::function<void()> onRetry);
 
 	/// <summary>
 	/// リトライに使うアクションを登録する。
 	/// </summary>
 	static void RegisterActions(KujataEngine::IInputActions* inputActions);
 
+	void Start() override;
 	void Update() override;
 
 private:
@@ -33,8 +33,7 @@ private:
 	/// </summary>
 	bool HasEnemy() const;
 
-	KujataEngine::Scene* scene_;
-	KujataEngine::IInputActions* inputActions_;
+	KujataEngine::IInputActions* inputActions_ = nullptr;
 	Health* playerHealth_;
 	std::function<void()> onRetry_;
 

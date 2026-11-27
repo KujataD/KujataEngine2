@@ -85,9 +85,7 @@ int main() {
 			return;
 		}
 
-		KujataEngine::IWindow* window = static_cast<KujataEngine::IWindow*>(services.Get(KujataEngine::kWindowServiceName));
-		KujataEngine::IAudio* audio = static_cast<KujataEngine::IAudio*>(services.Get(KujataEngine::kAudioServiceName));
-		BuildGameScene(sceneRunner.GetScene(), assets, inputActions, time, window, audio);
+		BuildGameScene(sceneRunner.GetScene(), assets, inputActions);
 	});
 
 	hub.Run();

@@ -7,10 +7,7 @@
 
 using namespace KujataEngine;
 
-PlayerController::PlayerController(IInputActions* inputActions, ITime* time, IWindow* window, Camera* camera, Weapon* weapon) {
-	inputActions_ = inputActions;
-	time_ = time;
-	window_ = window;
+PlayerController::PlayerController(Camera* camera, Weapon* weapon) {
 	camera_ = camera;
 	weapon_ = weapon;
 }
@@ -28,6 +25,10 @@ void PlayerController::RegisterActions(IInputActions* inputActions) {
 }
 
 void PlayerController::Start() {
+	inputActions_ = GetService<IInputActions>();
+	time_ = GetService<ITime>();
+	window_ = GetService<IWindow>();
+
 	// 付ける順によらず見つかるように、全部付け終わった後で探す。
 	health_ = GetOwner()->GetComponent<Health>();
 }

@@ -5,11 +5,14 @@
 
 using namespace KujataEngine;
 
-Enemy::Enemy(ITime* time, Weapon* weapon, GameObject* target, float noiseSeed) {
-	time_ = time;
+Enemy::Enemy(Weapon* weapon, GameObject* target, float noiseSeed) {
 	weapon_ = weapon;
 	target_ = target;
 	noiseSeed_ = noiseSeed;
+}
+
+void Enemy::Start() {
+	time_ = GetService<ITime>();
 }
 
 void Enemy::Update() {

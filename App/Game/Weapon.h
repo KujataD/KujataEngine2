@@ -3,7 +3,6 @@
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
 #include "SceneGraph/Component.h"
-#include "SceneGraph/Scene.h"
 #include "Interface/AssetHandle.h"
 #include "Interface/IAudio.h"
 #include "Interface/ITime.h"
@@ -15,8 +14,9 @@
 /// </summary>
 class Weapon : public KujataEngine::Component {
 public:
-	Weapon(KujataEngine::Scene* scene, KujataEngine::ITime* time, KujataEngine::IAudio* audio, KujataEngine::MeshHandle bulletMesh, KujataEngine::TextureHandle bulletTexture);
+	Weapon(KujataEngine::MeshHandle bulletMesh, KujataEngine::TextureHandle bulletTexture);
 
+	void Start() override;
 	void Update() override;
 
 	/// <summary>
@@ -53,9 +53,8 @@ public:
 	float fireVolume = 0.3f;
 
 private:
-	KujataEngine::Scene* scene_;
-	KujataEngine::ITime* time_;
-	KujataEngine::IAudio* audio_;
+	KujataEngine::ITime* time_ = nullptr;
+	KujataEngine::IAudio* audio_ = nullptr;
 	KujataEngine::MeshHandle bulletMesh_;
 	KujataEngine::TextureHandle bulletTexture_;
 

@@ -3,17 +3,20 @@
 #include "Bullet.h"
 #include "Core/Math/Matrix4x4.h"
 #include "SceneGraph/GameObject.h"
+#include "SceneGraph/Scene.h"
 #include "Physics/ColliderComponent.h"
 #include "Renderer/MeshRenderer.h"
 
 using namespace KujataEngine;
 
-Weapon::Weapon(Scene* scene, ITime* time, IAudio* audio, MeshHandle bulletMesh, TextureHandle bulletTexture) {
-	scene_ = scene;
-	time_ = time;
-	audio_ = audio;
+Weapon::Weapon(MeshHandle bulletMesh, TextureHandle bulletTexture) {
 	bulletMesh_ = bulletMesh;
 	bulletTexture_ = bulletTexture;
+}
+
+void Weapon::Start() {
+	time_ = GetService<ITime>();
+	audio_ = GetService<IAudio>();
 }
 
 void Weapon::Update() {
@@ -31,7 +34,7 @@ bool Weapon::TryFire(const Vector3& direction) {
 
 	audio_->Play(fireSound, fireVolume);
 
-	GameObject* bullet = scene_->CreateGameObject();
+	GameObject* bullet = GetScene()->CreateGameObject();
 	bullet->SetLayer(bulletLayer);
 	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + direction * muzzleDistance;
 	bullet->GetTransform().scale_ = {bulletScale, bulletScale, bulletScale};
@@ -46,7 +49,7 @@ bool Weapon::TryFire(const Vector3& direction) {
 	collider->SetCollisionMask(targetLayerMask);
 	bullet->AddComponent(collider);
 
-	Bullet* bulletComponent = new Bullet(time_, direction * bulletSpeed);
+	Bullet* bulletComponent = new Bullet(direction * bulletSpeed);
 	bulletComponent->damage = bulletDamage;
 	bullet->AddComponent(bulletComponent);
 	return true;

@@ -14,8 +14,9 @@ public:
 	/// <summary>
 	/// noiseSeedを1より大きく離すと、敵ごとに別の揺れ方になる。
 	/// </summary>
-	Enemy(KujataEngine::ITime* time, Weapon* weapon, KujataEngine::GameObject* target, float noiseSeed);
+	Enemy(Weapon* weapon, KujataEngine::GameObject* target, float noiseSeed);
 
+	void Start() override;
 	void Update() override;
 
 	// 相手へ向かって1秒に進む距離。
@@ -45,7 +46,7 @@ private:
 	/// </summary>
 	void Move(const KujataEngine::Vector3& aimDirection, float targetDistance);
 
-	KujataEngine::ITime* time_;
+	KujataEngine::ITime* time_ = nullptr;
 	Weapon* weapon_;
 	KujataEngine::GameObject* target_;
 	float noiseSeed_;

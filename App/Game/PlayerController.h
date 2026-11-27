@@ -17,7 +17,7 @@
 /// </summary>
 class PlayerController : public KujataEngine::Component {
 public:
-	PlayerController(KujataEngine::IInputActions* inputActions, KujataEngine::ITime* time, KujataEngine::IWindow* window, KujataEngine::Camera* camera, Weapon* weapon);
+	PlayerController(KujataEngine::Camera* camera, Weapon* weapon);
 
 	/// <summary>
 	/// 操作に使うアクションを登録する。
@@ -51,9 +51,9 @@ private:
 	/// </summary>
 	bool PickHorizontalPlane(const KujataEngine::Vector2& screenPosition, float planeY, KujataEngine::Vector3* hitPosition);
 
-	KujataEngine::IInputActions* inputActions_;
-	KujataEngine::ITime* time_;
-	KujataEngine::IWindow* window_;
+	KujataEngine::IInputActions* inputActions_ = nullptr;
+	KujataEngine::ITime* time_ = nullptr;
+	KujataEngine::IWindow* window_ = nullptr;
 	KujataEngine::Camera* camera_;
 	Weapon* weapon_;
 

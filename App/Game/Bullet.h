@@ -10,9 +10,10 @@
 /// </summary>
 class Bullet : public KujataEngine::Component , public KujataEngine::ICollisionListener {
 public:
-	Bullet(KujataEngine::ITime* time, const KujataEngine::Vector3& velocity);
+	Bullet(const KujataEngine::Vector3& velocity);
 
 	void OnTriggerEnter(KujataEngine::GameObject* other) override;
+	void Start() override;
 	void Update() override;
 
 	// 撃ってから消えるまでの秒数。
@@ -22,7 +23,7 @@ public:
 	int damage = 4;
 
 private:
-	KujataEngine::ITime* time_;
+	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::Vector3 velocity_;
 	float aliveSeconds_ = 0.0f;
 };

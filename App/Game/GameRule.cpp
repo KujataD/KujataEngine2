@@ -1,16 +1,20 @@
 #include "GameRule.h"
 
 #include "GameLayers.h"
+#include "SceneGraph/GameObject.h"
+#include "SceneGraph/Scene.h"
 
 #include <cstdio>
 
 using namespace KujataEngine;
 
-GameRule::GameRule(Scene* scene, IInputActions* inputActions, Health* playerHealth, std::function<void()> onRetry) {
-	scene_ = scene;
-	inputActions_ = inputActions;
+GameRule::GameRule(Health* playerHealth, std::function<void()> onRetry) {
 	playerHealth_ = playerHealth;
 	onRetry_ = onRetry;
+}
+
+void GameRule::Start() {
+	inputActions_ = GetService<IInputActions>();
 }
 
 void GameRule::RegisterActions(IInputActions* inputActions) {
@@ -42,7 +46,7 @@ void GameRule::Update() {
 
 bool GameRule::HasEnemy() const {
 	// Sceneに名前やタグの検索がないので、Layerで敵を見分ける。
-	for (const GameObject* gameObject : scene_->GetGameObjects()) {
+	for (const GameObject* gameObject : GetScene()->GetGameObjects()) {
 		if (gameObject->GetLayer() == GameLayer::kEnemy && !gameObject->IsDestroyed()) {
 			return true;
 		}

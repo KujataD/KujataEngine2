@@ -6,9 +6,12 @@
 
 using namespace KujataEngine;
 
-Bullet::Bullet(ITime* time, const Vector3& velocity) {
-	time_ = time;
+Bullet::Bullet(const Vector3& velocity) {
 	velocity_ = velocity;
+}
+
+void Bullet::Start() {
+	time_ = GetService<ITime>();
 }
 
 void Bullet::OnTriggerEnter(KujataEngine::GameObject* other) {

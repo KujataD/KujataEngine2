@@ -75,7 +75,7 @@ static void CreateFloor(Scene* scene, IAssetLibrary* assets) {
 /// <summary>
 /// 自機の弾とほかの敵に当たり、targetへ揺れながら近づいて撃つ敵を置く。
 /// </summary>
-static void CreateEnemy(Scene* scene, IAssetLibrary* assets, ITime* time, IAudio* audio, TextureHandle texture, const Vector3& position, GameObject* target, float noiseSeed = 0.0f) {
+static void CreateEnemy(Scene* scene, IAssetLibrary* assets, TextureHandle texture, const Vector3& position, GameObject* target, float noiseSeed = 0.0f) {
 	GameObject* enemy = scene->CreateGameObject();
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
@@ -90,7 +90,7 @@ static void CreateEnemy(Scene* scene, IAssetLibrary* assets, ITime* time, IAudio
 	rigidbody->SetGravityScale(0.0f);
 	enemy->AddComponent(rigidbody);
 
-	Weapon* weapon = new Weapon(scene, time, audio, assets->GetCubeMesh(), assets->GetWhiteTexture());
+	Weapon* weapon = new Weapon(assets->GetCubeMesh(), assets->GetWhiteTexture());
 	weapon->interval = kEnemyFireInterval;
 	weapon->bulletSpeed = kEnemyBulletSpeed;
 	weapon->bulletDamage = kEnemyBulletDamage;
@@ -100,14 +100,14 @@ static void CreateEnemy(Scene* scene, IAssetLibrary* assets, ITime* time, IAudio
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer);
 	enemy->AddComponent(weapon);
 
-	enemy->AddComponent(new Enemy(time, weapon, target, noiseSeed));
+	enemy->AddComponent(new Enemy(weapon, target, noiseSeed));
 	enemy->AddComponent(new Health(kEnemyInitHP));
 }
 
 /// <summary>
 /// ゲームの物を最初の状態で置き、リトライのたびに呼び直す。
 /// </summary>
-static void PlaceGameObjects(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window, IAudio* audio) {
+static void PlaceGameObjects(Scene* scene, IAssetLibrary* assets) {
 	const TextureHandle uvChecker = assets->LoadTexture("Textures/uvChecker.png");
 	const ModelHandles tori = assets->LoadModel("Models/tori/tori.obj");
 
@@ -135,33 +135,33 @@ static void PlaceGameObjects(Scene* scene, IAssetLibrary* assets, IInputActions*
 	camera->AddComponent(cameraComponent);
 	camera->AddComponent(new MovementFollower(&player->GetTransform()));
 
-	Weapon* weapon = new Weapon(scene, time, audio, assets->GetCubeMesh(), assets->GetWhiteTexture());
+	Weapon* weapon = new Weapon(assets->GetCubeMesh(), assets->GetWhiteTexture());
 	weapon->bulletDamage = kBulletDamage;
 	weapon->fireSound = assets->LoadSound("Sounds/Shot.mp3");
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
 	player->AddComponent(weapon);
 
-	player->AddComponent(new PlayerController(inputActions, time, window, cameraComponent, weapon));
+	player->AddComponent(new PlayerController(cameraComponent, weapon));
 
 	// 敵は狙う相手として自機を受け取るので、自機の後に作る。
-	CreateEnemy(scene, assets, time, audio, uvChecker, {-2.5f, 0.5f, 4.0f}, player, 0.0f);
-	CreateEnemy(scene, assets, time, audio, uvChecker, {0.0f, 0.5f, 4.0f}, player, -10.0f);
-	CreateEnemy(scene, assets, time, audio, uvChecker, {2.5f, 0.5f, 4.0f}, player, 10.0f);
+	CreateEnemy(scene, assets, uvChecker, {-2.5f, 0.5f, 4.0f}, player, 0.0f);
+	CreateEnemy(scene, assets, uvChecker, {0.0f, 0.5f, 4.0f}, player, -10.0f);
+	CreateEnemy(scene, assets, uvChecker, {2.5f, 0.5f, 4.0f}, player, 10.0f);
 
 	GameObject* gameRule = scene->CreateGameObject();
-	gameRule->AddComponent(new GameRule(scene, inputActions, playerHealth, [scene, assets, inputActions, time, window, audio]() {
+	gameRule->AddComponent(new GameRule(playerHealth, [scene, assets]() {
 		// 印を付けた物はフレームの終わりに消え、置き直した物が次のフレームから動く。
 		for (GameObject* gameObject : scene->GetGameObjects()) {
 			gameObject->Destroy();
 		}
-		PlaceGameObjects(scene, assets, inputActions, time, window, audio);
+		PlaceGameObjects(scene, assets);
 	}));
 }
 
-void BuildGameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window, IAudio* audio) {
+void BuildGameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions) {
 	// 置き直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
 	PlayerController::RegisterActions(inputActions);
 	GameRule::RegisterActions(inputActions);
-	PlaceGameObjects(scene, assets, inputActions, time, window, audio);
+	PlaceGameObjects(scene, assets);
 }
