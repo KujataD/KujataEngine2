@@ -19,6 +19,9 @@ const char* const kGpuServiceName = "Gpu";
 /// </summary>
 class IGpu {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kGpuServiceName;
+
 	virtual ~IGpu() = default;
 
 	/// <summary>

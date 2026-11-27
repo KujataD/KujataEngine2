@@ -10,6 +10,9 @@ const char* const kTimeServiceName = "Time";
 /// </summary>
 class ITime {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kTimeServiceName;
+
 	virtual ~ITime() = default;
 
 	/// <summary>

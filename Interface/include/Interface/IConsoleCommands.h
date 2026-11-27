@@ -13,6 +13,9 @@ const char* const kConsoleCommandsServiceName = "ConsoleCommands";
 /// </summary>
 class IConsoleCommands {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kConsoleCommandsServiceName;
+
 	virtual ~IConsoleCommands() = default;
 
 	/// <summary>

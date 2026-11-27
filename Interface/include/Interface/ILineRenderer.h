@@ -24,6 +24,9 @@ enum class LineWidthUnit {
 /// </summary>
 class ILineRenderer {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kLineRendererServiceName;
+
 	virtual ~ILineRenderer() = default;
 
 	/// <summary>

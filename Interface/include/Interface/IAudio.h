@@ -30,6 +30,9 @@ enum class AudioBus {
 /// </summary>
 class IAudio {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kAudioServiceName;
+
 	virtual ~IAudio() = default;
 
 	/// <summary>

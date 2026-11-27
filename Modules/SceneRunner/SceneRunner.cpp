@@ -9,6 +9,9 @@ std::vector<std::string> SceneRunner::GetProvidedServices() {
 void SceneRunner::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	services.Register(kSceneServiceName, &scene_);
 
+	// Componentが自分でサービスを受け取れるように、登録簿を渡す。
+	scene_.SetServices(&services);
+
 	frameLoop.Register(kUpdate, [this]() {
 		scene_.Update();
 	});

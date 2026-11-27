@@ -13,6 +13,9 @@ const char* const kWindowServiceName = "Window";
 /// </summary>
 class IWindow {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kWindowServiceName;
+
 	virtual ~IWindow() = default;
 
 	/// <summary>

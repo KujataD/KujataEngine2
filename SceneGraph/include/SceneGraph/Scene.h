@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/ServiceRegistry.h"
 #include "SceneGraph/GameObject.h"
 
 #include <functional>
@@ -47,7 +48,14 @@ public:
 
 	const std::vector<GameObject*>& GetGameObjects() const { return gameObjects_; }
 
+	/// <summary>
+	/// Componentがサービスを受け取るための登録簿を覚える。
+	/// </summary>
+	void SetServices(ServiceRegistry* services) { services_ = services; }
+	ServiceRegistry* GetServices() const { return services_; }
+
 private:
+	ServiceRegistry* services_ = nullptr;
 	std::vector<GameObject*> gameObjects_;
 	std::vector<std::function<void(GameObject*)>> destroyListeners_;
 };

@@ -12,6 +12,7 @@ Scene::~Scene() {
 
 GameObject* Scene::CreateGameObject() {
 	GameObject* gameObject = new GameObject();
+	gameObject->SetScene(this);
 	gameObjects_.push_back(gameObject);
 	return gameObject;
 }

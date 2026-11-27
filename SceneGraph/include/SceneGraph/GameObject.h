@@ -9,6 +9,9 @@
 
 namespace KujataEngine {
 
+// Scene.hをincludeするとお互いを読み合ってしまうので、クラスの名前だけを伝える。
+class Scene;
+
 /// <summary>
 /// Componentを集めて持ち、毎フレームまとめて更新する入れ物。
 /// </summary>
@@ -74,12 +77,19 @@ public:
 	void SetActive(bool isActive) { isActive_ = isActive; }
 	bool IsActive() const { return isActive_; }
 
+	/// <summary>
+	/// 自分を作ったSceneを覚える。
+	/// </summary>
+	void SetScene(Scene* scene) { scene_ = scene; }
+	Scene* GetScene() const { return scene_; }
+
 	// 衝突の絞り込みに使うLayerの番号。
 	void SetLayer(uint32_t layer) { layer_ = layer; }
 	uint32_t GetLayer() const { return layer_; }
 
 private:
 	WorldTransform transform_;
+	Scene* scene_ = nullptr;
 	bool isActive_ = true;
 	bool isDestroyed_ = false;
 	uint32_t layer_ = 0;
