@@ -8,9 +8,10 @@
 
 using namespace KujataEngine;
 
-Weapon::Weapon(Scene* scene, ITime* time, MeshHandle bulletMesh, TextureHandle bulletTexture) {
+Weapon::Weapon(Scene* scene, ITime* time, IAudio* audio, MeshHandle bulletMesh, TextureHandle bulletTexture) {
 	scene_ = scene;
 	time_ = time;
+	audio_ = audio;
 	bulletMesh_ = bulletMesh;
 	bulletTexture_ = bulletTexture;
 }
@@ -27,6 +28,8 @@ bool Weapon::TryFire(const Vector3& direction) {
 	}
 	// 余った分を足すと、フレームの長さによらず同じ間隔で撃てる。
 	cooldownSeconds_ += interval;
+
+	audio_->Play(fireSound, fireVolume);
 
 	GameObject* bullet = scene_->CreateGameObject();
 	bullet->SetLayer(bulletLayer);

@@ -1,4 +1,5 @@
 #include "Asset/Asset.h"
+#include "Audio/Audio.h"
 #include "Console/Console.h"
 #include "Core/ModuleHub.h"
 #include "DemoScene.h"
@@ -42,6 +43,9 @@ int main() {
 	KujataEngine::Asset asset;
 	hub.Add(&asset);
 
+	KujataEngine::Audio audio;
+	hub.Add(&audio);
+
 	KujataEngine::Renderer renderer;
 	hub.Add(&renderer);
 
@@ -82,7 +86,8 @@ int main() {
 		}
 
 		KujataEngine::IWindow* window = static_cast<KujataEngine::IWindow*>(services.Get(KujataEngine::kWindowServiceName));
-		BuildGameScene(sceneRunner.GetScene(), assets, inputActions, time, window);
+		KujataEngine::IAudio* audio = static_cast<KujataEngine::IAudio*>(services.Get(KujataEngine::kAudioServiceName));
+		BuildGameScene(sceneRunner.GetScene(), assets, inputActions, time, window, audio);
 	});
 
 	hub.Run();
