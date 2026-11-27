@@ -44,6 +44,7 @@
     <ClInclude Include="include\Interface\InputCodes.h" />
     <ClInclude Include="include\Interface\IRenderable.h" />
     <ClInclude Include="include\Interface\IRenderQueue.h" />
+    <ClInclude Include="include\Interface\ISceneSwitcher.h" />
     <ClInclude Include="include\Interface\ITime.h" />
     <ClInclude Include="include\Interface\IWindow.h" />
     <ClInclude Include="include\Interface\LineShapes.h" />
