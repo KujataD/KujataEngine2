@@ -18,19 +18,21 @@
 
 using namespace KujataEngine;
 
-void GameScene::Build(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions) {
-	scene_ = scene;
+void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions) {
 	assets_ = assets;
 
-	// 置き直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
+	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読む。
+	playerModel_ = assets->LoadModel("Models/tori/tori.obj");
+	enemyTexture_ = assets->LoadTexture("Textures/uvChecker.png");
+	fireSound_ = assets->LoadSound("Sounds/Shot.mp3");
+
+	// 組み直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
 	PlayerController::RegisterActions(inputActions);
 	GameRule::RegisterActions(inputActions);
-
-	PlaceGameObjects();
 }
 
-void GameScene::PlaceGameObjects() {
-	const ModelHandles tori = assets_->LoadModel("Models/tori/tori.obj");
+void GameScene::Build(Scene* scene) {
+	scene_ = scene;
 
 	CreateLight();
 	CreateFloor();
@@ -39,7 +41,7 @@ void GameScene::PlaceGameObjects() {
 	player->SetLayer(GameLayer::kPlayer);
 	player->GetTransform().translation_ = {0.0f, 0.5f, -1.0f};
 	player->GetTransform().scale_ = {0.4f, 0.4f, 0.4f};
-	player->AddComponent(new MeshRenderer(tori.mesh, tori.texture));
+	player->AddComponent(new MeshRenderer(playerModel_.mesh, playerModel_.texture));
 
 	BoxColliderComponent* playerCollider = new BoxColliderComponent();
 	playerCollider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet));
@@ -58,7 +60,7 @@ void GameScene::PlaceGameObjects() {
 
 	Weapon* weapon = new Weapon(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
 	weapon->bulletDamage = bulletDamage;
-	weapon->fireSound = assets_->LoadSound("Sounds/Shot.mp3");
+	weapon->fireSound = fireSound_;
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
 	player->AddComponent(weapon);
@@ -71,17 +73,7 @@ void GameScene::PlaceGameObjects() {
 	CreateEnemy({2.5f, 0.5f, 4.0f}, player, 10.0f);
 
 	GameObject* gameRule = scene_->CreateGameObject();
-	gameRule->AddComponent(new GameRule(playerHealth, [this]() {
-		Retry();
-	}));
-}
-
-void GameScene::Retry() {
-	// 印を付けた物はフレームの終わりに消え、置き直した物が次のフレームから動く。
-	for (GameObject* gameObject : scene_->GetGameObjects()) {
-		gameObject->Destroy();
-	}
-	PlaceGameObjects();
+	gameRule->AddComponent(new GameRule(playerHealth));
 }
 
 void GameScene::CreateLight() {
@@ -101,7 +93,7 @@ void GameScene::CreateEnemy(const Vector3& position, GameObject* target, float n
 	GameObject* enemy = scene_->CreateGameObject();
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
-	enemy->AddComponent(new MeshRenderer(assets_->GetCubeMesh(), assets_->LoadTexture("Textures/uvChecker.png")));
+	enemy->AddComponent(new MeshRenderer(assets_->GetCubeMesh(), enemyTexture_));
 
 	BoxColliderComponent* collider = new BoxColliderComponent();
 	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy));

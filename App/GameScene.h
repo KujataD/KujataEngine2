@@ -7,14 +7,19 @@
 #include "SceneGraph/Scene.h"
 
 /// <summary>
-/// 見下ろし型シューティングの物を置き、リトライのたびに最初の状態へ置き直す。
+/// 見下ろし型シューティングの物を最初の状態で置く。
 /// </summary>
 class GameScene {
 public:
 	/// <summary>
-	/// 使うアクションを登録して最初の物を置き、リトライでも使うのでシーンが動く間は消さない。
+	/// GPUへの転送に間に合うようにアセットを読み、使うアクションを登録するので、起動のときに1回だけ呼ぶ。
 	/// </summary>
-	void Build(KujataEngine::Scene* scene, KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions);
+	void Setup(KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions);
+
+	/// <summary>
+	/// 空のSceneにゲームの物を最初の状態で置く。
+	/// </summary>
+	void Build(KujataEngine::Scene* scene);
 
 	// 床の一辺の長さと厚み。
 	float floorSize = 40.0f;
@@ -45,16 +50,6 @@ public:
 
 private:
 	/// <summary>
-	/// ゲームの物を最初の状態で置く。
-	/// </summary>
-	void PlaceGameObjects();
-
-	/// <summary>
-	/// 今ある物を全部消して、最初の状態で置き直す。
-	/// </summary>
-	void Retry();
-
-	/// <summary>
 	/// 斜めから当たる光を置く。
 	/// </summary>
 	void CreateLight();
@@ -69,6 +64,12 @@ private:
 	/// </summary>
 	void CreateEnemy(const KujataEngine::Vector3& position, KujataEngine::GameObject* target, float noiseSeed);
 
+	// Buildの間だけ使う、物を置く先。
 	KujataEngine::Scene* scene_ = nullptr;
 	KujataEngine::IAssetLibrary* assets_ = nullptr;
+
+	// Setupで読んでおくアセット。
+	KujataEngine::ModelHandles playerModel_;
+	KujataEngine::TextureHandle enemyTexture_;
+	KujataEngine::SoundHandle fireSound_;
 };

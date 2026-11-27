@@ -1,6 +1,7 @@
 #include "GameRule.h"
 
 #include "GameLayers.h"
+#include "SceneNames.h"
 #include "SceneGraph/GameObject.h"
 #include "SceneGraph/Scene.h"
 
@@ -8,28 +9,35 @@
 
 using namespace KujataEngine;
 
-GameRule::GameRule(Health* playerHealth, std::function<void()> onRetry) {
+GameRule::GameRule(Health* playerHealth) {
 	playerHealth_ = playerHealth;
-	onRetry_ = onRetry;
 }
 
 void GameRule::Start() {
 	inputActions_ = GetService<IInputActions>();
+	sceneSwitcher_ = GetService<ISceneSwitcher>();
 }
 
 void GameRule::RegisterActions(IInputActions* inputActions) {
 	inputActions->AddButton(kRetryAction);
 	inputActions->BindKey(kRetryAction, Key::I);
+
+	inputActions->AddButton(kBackToTitleAction);
+	inputActions->BindKey(kBackToTitleAction, Key::Enter);
+	inputActions->BindPadButton(kBackToTitleAction, PadButton::Start);
 }
 
 void GameRule::Update() {
 	// デバッグ用のキーなので、決着の前でも受け付ける。
 	if (inputActions_->IsPressed(kRetryAction)) {
-		onRetry_();
+		sceneSwitcher_->ChangeScene(SceneName::kGame);
 		return;
 	}
 
 	if (isFinished_) {
+		if (inputActions_->IsPressed(kBackToTitleAction)) {
+			sceneSwitcher_->ChangeScene(SceneName::kTitle);
+		}
 		return;
 	}
 
@@ -42,6 +50,7 @@ void GameRule::Update() {
 		return;
 	}
 	isFinished_ = true;
+	printf("Enterでタイトルへ\n");
 }
 
 bool GameRule::HasEnemy() const {

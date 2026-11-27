@@ -7,9 +7,11 @@
     <ClCompile Include="Game\GameRule.cpp" />
     <ClCompile Include="Game\MovementFollower.cpp" />
     <ClCompile Include="Game\PlayerController.cpp" />
+    <ClCompile Include="Game\TitleRule.cpp" />
     <ClCompile Include="Game\Weapon.cpp" />
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="TitleScene.cpp" />
     <ClCompile Include="Game\Health.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -21,8 +23,11 @@
     <ClInclude Include="Game\Health.h" />
     <ClInclude Include="Game\MovementFollower.h" />
     <ClInclude Include="Game\PlayerController.h" />
+    <ClInclude Include="Game\SceneNames.h" />
+    <ClInclude Include="Game\TitleRule.h" />
     <ClInclude Include="Game\Weapon.h" />
     <ClInclude Include="GameScene.h" />
+    <ClInclude Include="TitleScene.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Data\EngineResources\Shaders\Line.PS.hlsl" />

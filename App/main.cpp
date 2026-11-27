@@ -3,6 +3,7 @@
 #include "Console/Console.h"
 #include "Core/ModuleHub.h"
 #include "DemoScene.h"
+#include "Game/SceneNames.h"
 #include "GameScene.h"
 #include "Gpu/Gpu.h"
 #include "ImGuiModule/ImGuiModule.h"
@@ -12,6 +13,7 @@
 #include "Physics/Physics.h"
 #include "Renderer/Renderer.h"
 #include "SceneRunner/SceneRunner.h"
+#include "TitleScene.h"
 #include "Time/Time.h"
 #include "Window/Window.h"
 
@@ -71,11 +73,12 @@ int main() {
 	KujataEngine::Console console;
 	hub.Add(&console);
 
-	// リトライで物を置き直すので、ループが終わるまで残す。
+	// 切り替えのたびに物を置くので、ループが終わるまで残す。
+	TitleScene titleScene;
 	GameScene gameScene;
 
 	// Assetなどの起動が終わってからシーンを作る。
-	hub.SetSetup([&sceneRunner, &gameScene](KujataEngine::ServiceRegistry& services) {
+	hub.SetSetup([&sceneRunner, &titleScene, &gameScene](KujataEngine::ServiceRegistry& services) {
 		KujataEngine::IAssetLibrary* assets = static_cast<KujataEngine::IAssetLibrary*>(services.Get(KujataEngine::kAssetLibraryServiceName));
 		KujataEngine::IInputActions* inputActions = static_cast<KujataEngine::IInputActions*>(services.Get(KujataEngine::kInputActionsServiceName));
 		KujataEngine::ITime* time = static_cast<KujataEngine::ITime*>(services.Get(KujataEngine::kTimeServiceName));
@@ -88,7 +91,17 @@ int main() {
 			return;
 		}
 
-		gameScene.Build(sceneRunner.GetScene(), assets, inputActions);
+		titleScene.Setup(assets, inputActions);
+		gameScene.Setup(assets, inputActions);
+
+		KujataEngine::ISceneSwitcher* sceneSwitcher = static_cast<KujataEngine::ISceneSwitcher*>(services.Get(KujataEngine::kSceneSwitcherServiceName));
+		sceneSwitcher->AddScene(SceneName::kTitle, [&titleScene](KujataEngine::Scene* scene) {
+			titleScene.Build(scene);
+		});
+		sceneSwitcher->AddScene(SceneName::kGame, [&gameScene](KujataEngine::Scene* scene) {
+			gameScene.Build(scene);
+		});
+		sceneSwitcher->ChangeScene(SceneName::kTitle);
 	});
 
 	hub.Run();

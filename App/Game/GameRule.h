@@ -2,22 +2,18 @@
 
 #include "Health.h"
 #include "Interface/IInputActions.h"
+#include "Interface/ISceneSwitcher.h"
 #include "SceneGraph/Component.h"
 
-#include <functional>
-
 /// <summary>
-/// 敵が全滅したら勝ち、自機が倒れたら負けを1回だけ知らせ、デバッグ用のキーでリトライする。
+/// 敵が全滅したら勝ち、自機が倒れたら負けを1回だけ知らせ、決着の後の入力でタイトルへ戻す。
 /// </summary>
 class GameRule : public KujataEngine::Component {
 public:
-	/// <summary>
-	/// onRetryは、リトライのキーが押されたときに呼ぶ処理。
-	/// </summary>
-	GameRule(Health* playerHealth, std::function<void()> onRetry);
+	GameRule(Health* playerHealth);
 
 	/// <summary>
-	/// リトライに使うアクションを登録する。
+	/// リトライとタイトルへ戻るのに使うアクションを登録する。
 	/// </summary>
 	static void RegisterActions(KujataEngine::IInputActions* inputActions);
 
@@ -27,6 +23,7 @@ public:
 private:
 	// アクションの名前。
 	static constexpr const char* kRetryAction = "Retry";
+	static constexpr const char* kBackToTitleAction = "BackToTitle";
 
 	/// <summary>
 	/// 消す印の付いていない敵が1体でもいればtrueを返す。
@@ -34,8 +31,8 @@ private:
 	bool HasEnemy() const;
 
 	KujataEngine::IInputActions* inputActions_ = nullptr;
+	KujataEngine::ISceneSwitcher* sceneSwitcher_ = nullptr;
 	Health* playerHealth_;
-	std::function<void()> onRetry_;
 
 	// 勝ち負けを知らせた後はtrue。
 	bool isFinished_ = false;
