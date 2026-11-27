@@ -40,6 +40,11 @@ public:
 	virtual TextureHandle LoadTexture(const std::string& utf8Path) = 0;
 
 	/// <summary>
+	/// データのフォルダからの相対パスで音を読み、読めなければ何も鳴らない音を返す。
+	/// </summary>
+	virtual SoundHandle LoadSound(const std::string& utf8Path) = 0;
+
+	/// <summary>
 	/// 立方体のメッシュを返す。
 	/// </summary>
 	virtual MeshHandle GetCubeMesh() = 0;
@@ -75,6 +80,13 @@ public:
 	/// 画像のデータを返し、範囲外のハンドルなら0番を返す。
 	/// </summary>
 	virtual const ImageData& GetImageData(TextureHandle handle) = 0;
+
+	// Audioが鳴らすために読む。
+
+	/// <summary>
+	/// 音のデータを返し、範囲外のハンドルなら0番を返す。
+	/// </summary>
+	virtual const SoundData& GetSoundData(SoundHandle handle) = 0;
 };
 
 } // namespace KujataEngine

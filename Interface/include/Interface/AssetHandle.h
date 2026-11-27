@@ -19,6 +19,13 @@ struct TextureHandle {
 };
 
 /// <summary>
+/// 読み込んだ音を指す番号で、0番は何も鳴らない音を表す。
+/// </summary>
+struct SoundHandle {
+	uint32_t id = 0;
+};
+
+/// <summary>
 /// モデルを描くのに必要なメッシュと画像の組。
 /// </summary>
 struct ModelHandles {

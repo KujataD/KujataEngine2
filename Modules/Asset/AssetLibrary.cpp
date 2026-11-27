@@ -46,6 +46,9 @@ void AssetLibrary::Initialize(const std::filesystem::path& dataDirectory) {
 	images_.push_back(CreateOnePixelImage(255, 0, 255));
 
 	images_.push_back(CreateOnePixelImage(255, 255, 255));
+
+	// 音の0番は、波形のない何も鳴らない音にする。
+	sounds_.push_back(SoundData());
 }
 
 void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader* loader) {
@@ -54,6 +57,10 @@ void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader*
 
 void AssetLibrary::AddTextureLoader(const std::wstring& extension, ITextureFileLoader* loader) {
 	textureLoaders_[extension] = loader;
+}
+
+void AssetLibrary::AddSoundLoader(const std::wstring& extension, ISoundFileLoader* loader) {
+	soundLoaders_[extension] = loader;
 }
 
 ModelHandles AssetLibrary::LoadModel(const std::string& utf8Path) {
@@ -69,6 +76,17 @@ ModelHandles AssetLibrary::LoadModel(const std::string& utf8Path) {
 
 TextureHandle AssetLibrary::LoadTexture(const std::string& utf8Path) {
 	return LoadTextureFile((dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal());
+}
+
+SoundHandle AssetLibrary::LoadSound(const std::string& utf8Path) {
+	const std::filesystem::path filePath = (dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal();
+	if (loadedSounds_.count(filePath) > 0) {
+		return loadedSounds_[filePath];
+	}
+
+	const SoundHandle handle = ReadSoundFile(filePath);
+	loadedSounds_[filePath] = handle;
+	return handle;
 }
 
 std::filesystem::path AssetLibrary::GetDataDirectory() {
@@ -131,6 +149,13 @@ const ImageData& AssetLibrary::GetImageData(TextureHandle handle) {
 	return images_[handle.id];
 }
 
+const SoundData& AssetLibrary::GetSoundData(SoundHandle handle) {
+	if (handle.id >= sounds_.size()) {
+		return sounds_[0];
+	}
+	return sounds_[handle.id];
+}
+
 ModelHandles AssetLibrary::ReadModelFile(const std::filesystem::path& filePath) {
 	const std::wstring extension = GetLowerExtension(filePath);
 	if (meshLoaders_.count(extension) == 0) {
@@ -183,6 +208,25 @@ TextureHandle AssetLibrary::ReadTextureFile(const std::filesystem::path& filePat
 	TextureHandle handle;
 	handle.id = static_cast<uint32_t>(images_.size());
 	images_.push_back(std::move(image));
+	return handle;
+}
+
+SoundHandle AssetLibrary::ReadSoundFile(const std::filesystem::path& filePath) {
+	const std::wstring extension = GetLowerExtension(filePath);
+	if (soundLoaders_.count(extension) == 0) {
+		printf("対応していない音の形式なので、鳴らさずに続けます: %s\n", MakeUtf8FromPath(filePath).c_str());
+		return SoundHandle();
+	}
+
+	SoundData sound;
+	if (!soundLoaders_[extension]->Load(filePath, &sound)) {
+		printf("音を読めなかったので、鳴らさずに続けます: %s\n", MakeUtf8FromPath(filePath).c_str());
+		return SoundHandle();
+	}
+
+	SoundHandle handle;
+	handle.id = static_cast<uint32_t>(sounds_.size());
+	sounds_.push_back(std::move(sound));
 	return handle;
 }
 

@@ -31,10 +31,10 @@ std::vector<std::string> Asset::GetProvidedServices() {
 }
 
 void Asset::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
-	// 画像の読み込みにCOMを使う。
+	// 画像と圧縮された音の読み込みにCOMを使う。
 	hasInitializedCom_ = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
 	if (!hasInitializedCom_) {
-		printf("COMを初期化できなかったので、画像を読めないことがあります。\n");
+		printf("COMを初期化できなかったので、画像や圧縮された音を読めないことがあります。\n");
 	}
 
 	library_.Initialize(GetAssetDataDirectory());
@@ -42,12 +42,17 @@ void Asset::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	library_.AddTextureLoader(L".png", &wicTextureLoader_);
 	library_.AddTextureLoader(L".jpg", &wicTextureLoader_);
 	library_.AddTextureLoader(L".jpeg", &wicTextureLoader_);
+	library_.AddSoundLoader(L".wav", &wavSoundLoader_);
+	library_.AddSoundLoader(L".mp3", &mediaFoundationSoundLoader_);
 
 	// 受け取る側がIAssetLibrary*に戻せるように、void*にする前にIAssetLibrary*へ変換する。
 	services.Register(kAssetLibraryServiceName, static_cast<IAssetLibrary*>(&library_));
 }
 
 void Asset::Shutdown() {
+	// Media FoundationもCOMを使うので、COMより先に終了する。
+	mediaFoundationSoundLoader_.Shutdown();
+
 	if (hasInitializedCom_) {
 		CoUninitialize();
 	}

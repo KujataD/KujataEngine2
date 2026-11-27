@@ -50,4 +50,15 @@ struct ImageData {
 	std::vector<ImageMip> mips;
 };
 
+/// <summary>
+/// 圧縮を解いた1つの音で、形式と波形を持つ。
+/// </summary>
+struct SoundData {
+	// WindowsのWAVEFORMATEXと、その後ろに続く拡張部分のバイト列。
+	std::vector<uint8_t> formatBytes;
+
+	// 波形のバイト列。
+	std::vector<uint8_t> pcmBytes;
+};
+
 } // namespace KujataEngine

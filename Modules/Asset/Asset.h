@@ -2,7 +2,9 @@
 
 #include "AssetLibrary.h"
 #include "Core/IModule.h"
+#include "MediaFoundationSoundLoader.h"
 #include "ObjMeshLoader.h"
+#include "WavSoundLoader.h"
 #include "WicTextureLoader.h"
 
 namespace KujataEngine {
@@ -20,6 +22,8 @@ private:
 	AssetLibrary library_;
 	ObjMeshLoader objMeshLoader_;
 	WicTextureLoader wicTextureLoader_;
+	WavSoundLoader wavSoundLoader_;
+	MediaFoundationSoundLoader mediaFoundationSoundLoader_;
 	bool hasInitializedCom_ = false;
 };
 
