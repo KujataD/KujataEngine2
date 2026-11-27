@@ -71,8 +71,11 @@ int main() {
 	KujataEngine::Console console;
 	hub.Add(&console);
 
+	// リトライで物を置き直すので、ループが終わるまで残す。
+	GameScene gameScene;
+
 	// Assetなどの起動が終わってからシーンを作る。
-	hub.SetSetup([&sceneRunner](KujataEngine::ServiceRegistry& services) {
+	hub.SetSetup([&sceneRunner, &gameScene](KujataEngine::ServiceRegistry& services) {
 		KujataEngine::IAssetLibrary* assets = static_cast<KujataEngine::IAssetLibrary*>(services.Get(KujataEngine::kAssetLibraryServiceName));
 		KujataEngine::IInputActions* inputActions = static_cast<KujataEngine::IInputActions*>(services.Get(KujataEngine::kInputActionsServiceName));
 		KujataEngine::ITime* time = static_cast<KujataEngine::ITime*>(services.Get(KujataEngine::kTimeServiceName));
@@ -85,7 +88,7 @@ int main() {
 			return;
 		}
 
-		BuildGameScene(sceneRunner.GetScene(), assets, inputActions);
+		gameScene.Build(sceneRunner.GetScene(), assets, inputActions);
 	});
 
 	hub.Run();
