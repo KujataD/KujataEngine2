@@ -151,6 +151,9 @@ void ImGuiModule::BeginFrame() {
 	ImGui_ImplDX12_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
+
+	// 画面の端にウィンドウを貼り付けられるようにし、真ん中は透かしてゲームの画面を見せる。
+	ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 }
 
 void ImGuiModule::Draw() {
