@@ -58,19 +58,16 @@ bool Weapon::TryFire(const Vector3& direction) {
 	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + muzzleOffset;
 	bullet->GetTransform().scale_ = {bulletScale, bulletScale, bulletScale};
 
-	MeshRenderer* renderer = new MeshRenderer(bulletMesh_, bulletTexture_);
+	MeshRenderer* renderer = bullet->AddComponent<MeshRenderer>(bulletMesh_, bulletTexture_);
 	renderer->tint = bulletTint;
-	bullet->AddComponent(renderer);
 
 	// 重なりだけを知りたいので、トリガーにする。
-	SphereColliderComponent* collider = new SphereColliderComponent();
+	SphereColliderComponent* collider = bullet->AddComponent<SphereColliderComponent>();
 	collider->SetTrigger(true);
 	collider->SetCollisionMask(targetLayerMask);
-	bullet->AddComponent(collider);
 
-	Bullet* bulletComponent = new Bullet(time_, direction * bulletSpeed);
+	Bullet* bulletComponent = bullet->AddComponent<Bullet>(time_, direction * bulletSpeed);
 	bulletComponent->damage = bulletDamage;
-	bullet->AddComponent(bulletComponent);
 	return true;
 }
 

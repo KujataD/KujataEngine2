@@ -4,7 +4,7 @@
 
 using namespace KujataEngine;
 
-MeshData MakeTiledBoxMesh(const Vector3& size, float tileSize) {
+MeshData TiledBoxMesh::Create(const Vector3& size, float tileSize) {
 	// 面ごとにUVと法線が違うので、1面に4つずつ頂点を持つ。並びはエンジンの立方体と同じ。
 	MeshData mesh;
 	mesh.vertices = {

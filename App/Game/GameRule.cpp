@@ -42,7 +42,7 @@ void GameRule::Update() {
 
 bool GameRule::HasEnemy() const {
 	// Sceneに名前やタグの検索がないので、Layerで敵を見分ける。
-	for (const GameObject* gameObject : scene_->GetGameObjects()) {
+	for (const std::unique_ptr<GameObject>& gameObject : scene_->GetGameObjects()) {
 		if (gameObject->GetLayer() == GameLayer::kEnemy && !gameObject->IsDestroyed()) {
 			return true;
 		}
