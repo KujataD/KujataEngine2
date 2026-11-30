@@ -10,21 +10,42 @@
 #include <cstdint>
 
 /// <summary>
-/// 決まった間隔で弾を撃つ部品。
+/// 決まった間隔で弾を撃ち、弾倉が空になったらリロードする部品。
 /// </summary>
 class Weapon : public KujataEngine::Component {
 public:
 	Weapon(KujataEngine::Scene* scene, KujataEngine::ITime* time, KujataEngine::MeshHandle bulletMesh, KujataEngine::TextureHandle bulletTexture);
 
+	void Start() override;
 	void Update() override;
 
 	/// <summary>
-	/// 間隔が空いていれば指定の向きへ弾を撃ち、trueを返す。
+	/// 間隔が空いていて弾が残っていれば指定の向きへ弾を撃ち、trueを返す。空なら代わりにリロードを始める。
 	/// </summary>
 	bool TryFire(const KujataEngine::Vector3& direction);
 
+	/// <summary>
+	/// 弾倉が満タンでなく、リロード中でもなければリロードを始める。
+	/// </summary>
+	void StartReload();
+
+	bool IsReloading() const { return reloadRemainingSeconds_ > 0.0f; }
+
+	/// <summary>
+	/// リロードの進み具合を0から1で返し、リロード中でなければ0を返す。
+	/// </summary>
+	float GetReloadProgress() const;
+
+	int GetAmmo() const { return ammo_; }
+
 	// 弾と弾の間隔で、単位は秒。
 	float interval = 0.1f;
+
+	// 弾倉に入る弾の数で、0なら弾が尽きない。
+	int magazineSize = 0;
+
+	// リロードにかかる秒数。
+	float reloadSeconds = 1.5f;
 
 	// 弾が1秒に進む距離。
 	float bulletSpeed = 8.0f;
@@ -41,6 +62,9 @@ public:
 	// 持ち主の中心から、弾を出す位置までの距離。
 	float muzzleDistance = 0.4f;
 
+	// 持ち主の位置から、弾を出す位置までの高さ。
+	float muzzleHeight = 0.0f;
+
 	// 弾のLayerと、弾が当たる相手のLayerのマスク。
 	uint32_t bulletLayer = 0;
 	uint32_t targetLayerMask = 0;
@@ -53,4 +77,10 @@ private:
 
 	// 次に撃てるまでの秒数。
 	float cooldownSeconds_ = 0.0f;
+
+	// 弾倉に残っている弾の数。
+	int ammo_ = 0;
+
+	// リロードが終わるまでの秒数で、0以下ならリロード中ではない。
+	float reloadRemainingSeconds_ = 0.0f;
 };

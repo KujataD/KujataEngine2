@@ -15,22 +15,47 @@ Weapon::Weapon(Scene* scene, ITime* time, MeshHandle bulletMesh, TextureHandle b
 	bulletTexture_ = bulletTexture;
 }
 
+void Weapon::Start() {
+	// 作った後で弾倉の大きさを変えられるように、全部付け終わってから詰める。
+	ammo_ = magazineSize;
+}
+
 void Weapon::Update() {
+	const float deltaTime = time_->GetDeltaTime();
 	if (cooldownSeconds_ > 0.0f) {
-		cooldownSeconds_ -= time_->GetDeltaTime();
+		cooldownSeconds_ -= deltaTime;
+	}
+
+	if (IsReloading()) {
+		reloadRemainingSeconds_ -= deltaTime;
+		if (!IsReloading()) {
+			ammo_ = magazineSize;
+		}
 	}
 }
 
 bool Weapon::TryFire(const Vector3& direction) {
-	if (cooldownSeconds_ > 0.0f) {
+	if (cooldownSeconds_ > 0.0f || IsReloading()) {
 		return false;
 	}
+
+	const bool hasMagazine = magazineSize > 0;
+	if (hasMagazine && ammo_ <= 0) {
+		StartReload();
+		return false;
+	}
+
 	// 余った分を足すと、フレームの長さによらず同じ間隔で撃てる。
 	cooldownSeconds_ += interval;
+	if (hasMagazine) {
+		ammo_--;
+	}
+
+	const Vector3 muzzleOffset = direction * muzzleDistance + Vector3{0.0f, muzzleHeight, 0.0f};
 
 	GameObject* bullet = scene_->CreateGameObject();
 	bullet->SetLayer(bulletLayer);
-	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + direction * muzzleDistance;
+	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + muzzleOffset;
 	bullet->GetTransform().scale_ = {bulletScale, bulletScale, bulletScale};
 
 	MeshRenderer* renderer = new MeshRenderer(bulletMesh_, bulletTexture_);
@@ -47,4 +72,24 @@ bool Weapon::TryFire(const Vector3& direction) {
 	bulletComponent->damage = bulletDamage;
 	bullet->AddComponent(bulletComponent);
 	return true;
+}
+
+void Weapon::StartReload() {
+	if (magazineSize <= 0 || ammo_ >= magazineSize || IsReloading()) {
+		return;
+	}
+
+	// 待つ時間がなければ、待たずに詰める。
+	if (reloadSeconds <= 0.0f) {
+		ammo_ = magazineSize;
+		return;
+	}
+	reloadRemainingSeconds_ = reloadSeconds;
+}
+
+float Weapon::GetReloadProgress() const {
+	if (!IsReloading() || reloadSeconds <= 0.0f) {
+		return 0.0f;
+	}
+	return 1.0f - reloadRemainingSeconds_ / reloadSeconds;
 }

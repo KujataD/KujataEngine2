@@ -2,6 +2,11 @@
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="DemoScene.cpp" />
+    <ClCompile Include="Game\AimCamera.cpp" />
+    <ClCompile Include="Game\CrosshairHud.cpp" />
+    <ClCompile Include="Game\AimSpread.cpp" />
+    <ClCompile Include="Game\Recoil.cpp" />
+    <ClCompile Include="Game\TiledBoxMesh.cpp" />
     <ClCompile Include="Game\Bullet.cpp" />
     <ClCompile Include="Game\Enemy.cpp" />
     <ClCompile Include="Game\GameRule.cpp" />
@@ -14,6 +19,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="DemoScene.h" />
+    <ClInclude Include="Game\AimCamera.h" />
+    <ClInclude Include="Game\CrosshairHud.h" />
+    <ClInclude Include="Game\AimSpread.h" />
+    <ClInclude Include="Game\Recoil.h" />
+    <ClInclude Include="Game\TiledBoxMesh.h" />
     <ClInclude Include="Game\Bullet.h" />
     <ClInclude Include="Game\Enemy.h" />
     <ClInclude Include="Game\GameLayers.h" />

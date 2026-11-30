@@ -3,6 +3,8 @@
 #include "Core/Math/Noise.h"
 #include "Health.h"
 
+#include <cmath>
+
 using namespace KujataEngine;
 
 Enemy::Enemy(ITime* time, Weapon* weapon, GameObject* target, float noiseSeed) {
@@ -34,6 +36,9 @@ void Enemy::Update() {
 		return;
 	}
 	const Vector3 aimDirection = Normalize(toTarget);
+
+	// Zの正の向きを0とした角度に、モデルのずれを足す。
+	owner->GetTransform().rotation_.y = std::atan2(aimDirection.x, aimDirection.z) + kModelYawOffset;
 
 	Move(aimDirection, targetDistance);
 

@@ -7,12 +7,14 @@
 
 using namespace KujataEngine;
 
-PlayerController::PlayerController(IInputActions* inputActions, ITime* time, IWindow* window, Camera* camera, Weapon* weapon) {
+PlayerController::PlayerController(IInputActions* inputActions, ITime* time, IWindow* window, Camera* camera, Weapon* weapon, AimSpread* spread, Recoil* recoil) {
 	inputActions_ = inputActions;
 	time_ = time;
 	window_ = window;
 	camera_ = camera;
 	weapon_ = weapon;
+	spread_ = spread;
+	recoil_ = recoil;
 }
 
 void PlayerController::RegisterActions(IInputActions* inputActions) {
@@ -25,6 +27,18 @@ void PlayerController::RegisterActions(IInputActions* inputActions) {
 	inputActions->BindKey(kFireAction, Key::Space);
 	inputActions->BindPadButton(kFireAction, PadButton::A);
 	inputActions->BindMouseButton(kFireAction, MouseButton::Left);
+
+	inputActions->AddButton(kAimAction);
+	inputActions->BindMouseButton(kAimAction, MouseButton::Right);
+	inputActions->BindPadButton(kAimAction, PadButton::LeftTrigger);
+
+	inputActions->AddButton(kReloadAction);
+	inputActions->BindKey(kReloadAction, Key::R);
+	inputActions->BindPadButton(kReloadAction, PadButton::X);
+
+	inputActions->AddButton(kSprintAction);
+	inputActions->BindKey(kSprintAction, Key::Shift);
+	inputActions->BindPadButton(kSprintAction, PadButton::LeftThumb);
 }
 
 void PlayerController::Start() {
@@ -43,18 +57,38 @@ void PlayerController::Update() {
 
 	// 2軸の上を奥にして、床の上を動く。
 	const Vector2 move = inputActions_->GetAxis2D(kMoveAction);
-	const float distance = moveSpeed * time_->GetDeltaTime();
+	const float moveRatio = Length(Vector3{move.x, 0.0f, move.y});
+	isAiming_ = inputActions_->IsHeld(kAimAction);
+	isSprinting_ = inputActions_->IsHeld(kSprintAction) && !isAiming_ && moveRatio > 0.0f;
+
+	float speed = moveSpeed;
+	if (isAiming_) {
+		speed *= aimingSpeedScale;
+	} else if (isSprinting_) {
+		speed *= sprintSpeedScale;
+	}
+	const float distance = speed * time_->GetDeltaTime();
 	transform.translation_.x += move.x * distance;
 	transform.translation_.z += move.y * distance;
 
+	// 撃った反動で、撃った向きの逆へ押し戻される。
+	const Vector3 bodyKick = recoil_->GetBodyKickVelocity() * time_->GetDeltaTime();
+	transform.translation_.x += bodyKick.x;
+	transform.translation_.z += bodyKick.z;
+
+	if (inputActions_->IsPressed(kReloadAction)) {
+		weapon_->StartReload();
+	}
+
+	spreadHalfAngle_ = spread_->GetHalfAngle(moveRatio, isAiming_);
+
 	// 最小化中は狙えないので何もしない。
-	Vector3 aimPoint;
-	if (!PickHorizontalPlane(inputActions_->GetMousePosition(), transform.translation_.y, &aimPoint)) {
+	if (!PickHorizontalPlane(inputActions_->GetMousePosition(), transform.translation_.y, &aimPoint_)) {
 		return;
 	}
 
 	// 自機からマウスへの水平な向きで、見た目と弾の両方に使う。
-	Vector3 toAim = aimPoint - transform.translation_;
+	Vector3 toAim = aimPoint_ - transform.translation_;
 	toAim.y = 0.0f;
 	if (Length(toAim) < kMinAimDistance) {
 		return;
@@ -62,9 +96,13 @@ void PlayerController::Update() {
 	const Vector3 aimDirection = Normalize(toAim);
 	FaceTowards(aimDirection);
 
-	// 押している間は、Weaponの間隔ごとに撃ち続ける。
-	if (inputActions_->IsHeld(kFireAction)) {
-		weapon_->TryFire(aimDirection);
+	// 押している間は、Weaponの間隔ごとに、反動でずれた向きの散らばりの中へ撃ち続ける。
+	if (!isSprinting_ && inputActions_->IsHeld(kFireAction)) {
+		const Vector3 fireDirection = spread_->Scatter(recoil_->Apply(aimDirection), spreadHalfAngle_);
+		if (weapon_->TryFire(fireDirection)) {
+			spread_->AddShot();
+			recoil_->AddShot(fireDirection, isAiming_);
+		}
 	}
 }
 
