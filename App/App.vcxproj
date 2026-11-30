@@ -95,6 +95,7 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClCompile Include="Game\PlayerController.cpp" />
     <ClCompile Include="Game\Weapon.cpp" />
     <ClCompile Include="GameScene.cpp" />
+    <ClCompile Include="Application.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -112,6 +113,7 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\MovementFollower.h" />
     <ClInclude Include="Game\PlayerController.h" />
     <ClInclude Include="Game\Weapon.h" />
+    <ClInclude Include="Application.h" />
     <ClInclude Include="GameScene.h" />
   </ItemGroup>
   <ItemGroup>
