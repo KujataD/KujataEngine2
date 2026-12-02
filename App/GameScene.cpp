@@ -17,7 +17,6 @@
 #include "Renderer/Camera.h"
 #include "Renderer/DirectionalLight.h"
 #include "Renderer/MeshRenderer.h"
-#include "Renderer/SpriteQuad.h"
 #include "Renderer/SpriteRenderer.h"
 
 #include <memory>
@@ -38,8 +37,10 @@ void GameScene::Build() {
 	PlayerController::RegisterActions(inputActions_);
 	GameRule::RegisterActions(inputActions_);
 
+	// マウスの位置は照準の画像で見せるので、OSのカーソルは隠す。
+	window_->SetCursorVisible(false);
+
 	floorMesh_ = assets_->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
-	spriteQuad_ = assets_->AddMesh(MakeSpriteQuad({1.0f, 1.0f}, {0.5f, 0.5f}, false, false));
 	PlaceGameObjects();
 }
 
@@ -104,7 +105,7 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
 
-	AimSpread* spread = player->AddComponent<AimSpread>(time_);
+	AimSpread* spread = player->AddComponent<AimSpread>();
 	Recoil* recoil = player->AddComponent<Recoil>(time_);
 
 	// Updateは作った順なので、カメラの物は自機の後に作って追わせる。自機はカメラの行列でマウスの点を求めるので、カメラの部品を先に付ける。
@@ -117,7 +118,7 @@ GameObject* GameScene::CreatePlayer() {
 	AimCamera* aimCamera = camera->AddComponent<AimCamera>(inputActions_, time_, window_, controller, recoil);
 	aimCamera->offset = cameraOffset;
 
-	CreateCrosshairHud(controller, weapon, recoil, &camera->GetTransform());
+	CreateCrosshairHud(controller, weapon, recoil, cameraComponent);
 	return player;
 }
 
@@ -153,12 +154,12 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {
 	GameObject* gameObject = scene_->CreateGameObject();
-	SpriteRenderer* sprite = gameObject->AddComponent<SpriteRenderer>(spriteQuad_, texture);
+	SpriteRenderer* sprite = gameObject->AddComponent<SpriteRenderer>(texture);
 	sprite->sortingOrder = sortingOrder;
 	return sprite;
 }
 
-void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const WorldTransform* camera) {
+void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera) {
 	SpriteRenderer* ammoBack = CreateHudSprite(assets_->GetWhiteTexture(), 0);
 	SpriteRenderer* ammoFill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
 	SpriteRenderer* aimingRing = CreateHudSprite(assets_->LoadTexture(kCrosshairAimingRingPath), 2);
@@ -166,5 +167,6 @@ void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Rec
 	SpriteRenderer* dot = CreateHudSprite(assets_->LoadTexture(kCrosshairDotPath), 3);
 
 	GameObject* hud = scene_->CreateGameObject();
-	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, dot, aimingRing, hipRing, ammoBack, ammoFill);
+	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, window_, dot, aimingRing, hipRing, ammoBack, ammoFill);
 }
+ 

@@ -8,13 +8,13 @@
 #include "Interface/ITime.h"
 #include "Interface/IWindow.h"
 #include "SceneGraph/Scene.h"
-#include "SceneGraph/WorldTransform.h"
 
 class PlayerController;
 class Recoil;
 class Weapon;
 
 namespace KujataEngine {
+class Camera;
 class SpriteRenderer;
 }
 
@@ -138,14 +138,14 @@ private:
 	void CreateEnemy(const KujataEngine::ModelHandles& model, const KujataEngine::Vector3& position, KujataEngine::GameObject* target, float noiseSeed);
 
 	/// <summary>
-	/// スプライトを1枚だけ持つ物を置く。位置と大きさは持ち主のコンポーネントが毎フレーム決める。
+	/// 画面に貼る画像を1枚だけ持つ物を置く。位置と大きさは持ち主のコンポーネントが毎フレーム決める。
 	/// </summary>
 	KujataEngine::SpriteRenderer* CreateHudSprite(KujataEngine::TextureHandle texture, int sortingOrder);
 
 	/// <summary>
-	/// 照準と残りの弾のバーを置く。カメラが動いた後の位置を使うので、カメラの後に作る。
+	/// 照準と残りの弾のバーを置く。
 	/// </summary>
-	void CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::WorldTransform* camera);
+	void CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera);
 
 	KujataEngine::Scene* scene_;
 	KujataEngine::IAssetLibrary* assets_;
@@ -155,5 +155,4 @@ private:
 
 	// コードで作るメッシュで、リトライでも作り直さずに使い回す。
 	KujataEngine::MeshHandle floorMesh_;
-	KujataEngine::MeshHandle spriteQuad_;
 };

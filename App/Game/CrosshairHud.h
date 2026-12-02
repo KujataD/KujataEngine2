@@ -1,24 +1,26 @@
 #pragma once
 
+#include "Core/Math/Vector2.h"
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
+#include "Interface/IWindow.h"
 #include "PlayerController.h"
 #include "Recoil.h"
+#include "Renderer/Camera.h"
 #include "Renderer/SpriteRenderer.h"
 #include "SceneGraph/Component.h"
-#include "SceneGraph/WorldTransform.h"
 #include "Weapon.h"
 
 /// <summary>
-/// 照準の画像を、反動でずれた狙いの先に散らばりの大きさで置き、横に残りの弾のバーを置く。構えている間と腰だめで照準を替える。
-/// 画像はキャラクターより上の高さに置き、カメラから見てマウスと重なる位置へずらす。
+/// 照準の画像を、反動でずれた狙いの先が映る画面の位置に貼り、横に残りの弾のバーを置く。構えている間と腰だめで照準を替える。
+/// 大きさと距離の単位は画面のピクセル。
 /// </summary>
 class CrosshairHud : public KujataEngine::Component {
 public:
 	/// <summary>
 	/// 渡すスプライトは、それぞれ別のGameObjectに付いていて、このコンポーネントが毎フレーム動かす。
 	/// </summary>
-	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::WorldTransform* camera, KujataEngine::SpriteRenderer* centerDot, KujataEngine::SpriteRenderer* aimingRing, KujataEngine::SpriteRenderer* hipRing, KujataEngine::SpriteRenderer* ammoBack, KujataEngine::SpriteRenderer* ammoFill);
+	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera, KujataEngine::IWindow* window, KujataEngine::SpriteRenderer* centerDot, KujataEngine::SpriteRenderer* aimingRing, KujataEngine::SpriteRenderer* hipRing, KujataEngine::SpriteRenderer* ammoBack, KujataEngine::SpriteRenderer* ammoFill);
 
 	void Update() override;
 
@@ -34,24 +36,26 @@ public:
 	// 残りの弾のバーの、撃って空いた所の色。
 	KujataEngine::Vector4 ammoEmptyColor = {0.1f, 0.1f, 0.1f, 0.7f};
 
-	// 照準の画像を置く高さで、キャラクターに隠れないように背より上にする。
-	float hudHeight = 1.2f;
+	// 中心の点の画像の大きさで、点は画像の真ん中の小さな部分だけ。
+	float centerDotSize = 56.0f;
 
-	// 中心の点の画像の、床の上で見える大きさで、点は画像の真ん中の小さな部分だけ。
-	float centerDotSize = 1.2f;
+	// 腰だめと、構えているときの照準の輪の、目盛りの外側までの半径で、弾の散らばりとは別に決める。
+	float hipRingRadius = 46.0f;
+	float aimingRingRadius = 56.0f;
 
-	// 散らばりの輪の半径の下限で、狙いが定まっていても輪が見えるようにする。
-	float minRingRadius = 0.2f;
+	// 撃った瞬間に照準を広げる割合と、元の大きさへ戻るまでの秒数。
+	float pulseScale = 0.3f;
+	float pulseSeconds = 0.08f;
 
 	// 残りの弾のバーの、満タンのときの長さと太さ。
-	float ammoBarLength = 1.0f;
-	float ammoBarWidth = 0.08f;
+	float ammoBarLength = 46.0f;
+	float ammoBarWidth = 4.0f;
 
 	// 輪の右から、残りの弾のバーまでの距離。
-	float ammoBarGap = 0.2f;
+	float ammoBarGap = 9.0f;
 
 private:
-	// 散らばりの照準の画像の幅のうち、目盛りの外側までが占める割合。
+	// 照準の画像の幅のうち、目盛りの外側までが占める割合。
 	static constexpr float kAimingRingImageRatio = 0.85f;
 	static constexpr float kHipRingImageRatio = 0.9f;
 
@@ -61,19 +65,20 @@ private:
 	void SetVisible(bool isVisible, bool isAiming);
 
 	/// <summary>
-	/// 床の上の点を、カメラから見て同じ位置に見えるhudHeightの高さの点へずらし、そのときの縮む割合も返す。
+	/// 世界の点が映る画面の位置を、ピクセルで求める。最小化中と、点がカメラより手前のときはfalseを返す。
 	/// </summary>
-	KujataEngine::Vector3 LiftToHudHeight(const KujataEngine::Vector3& groundPoint, float* scale) const;
+	bool ProjectToScreen(const KujataEngine::Vector3& worldPoint, KujataEngine::Vector2* screenPoint) const;
 
 	/// <summary>
-	/// スプライトを床の点の上へ置き、床の上で見える大きさにする。
+	/// スプライトのpivotを、画面の点に合わせて置く。
 	/// </summary>
-	void PlaceSprite(KujataEngine::SpriteRenderer* sprite, const KujataEngine::Vector3& groundPoint, float width, float height, const KujataEngine::Vector4& color);
+	void PlaceSprite(KujataEngine::SpriteRenderer* sprite, const KujataEngine::Vector2& screenPoint, const KujataEngine::Vector2& pivot, const KujataEngine::Vector2& size, const KujataEngine::Vector4& color);
 
 	PlayerController* player_;
 	Weapon* weapon_;
 	Recoil* recoil_;
-	const KujataEngine::WorldTransform* camera_;
+	const KujataEngine::Camera* camera_;
+	KujataEngine::IWindow* window_;
 	KujataEngine::SpriteRenderer* centerDot_;
 	KujataEngine::SpriteRenderer* aimingRing_;
 	KujataEngine::SpriteRenderer* hipRing_;
