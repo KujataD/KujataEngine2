@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Math/Matrix4x4.h"
+#include "Core/Math/Vector2.h"
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
 #include "Interface/AssetHandle.h"
@@ -29,6 +30,33 @@ struct DirectionalLightData {
 };
 
 /// <summary>
+/// 画面に貼る2Dの画像1枚分の依頼。位置と大きさの単位は描き先のピクセルで、原点は左上、Yは下向き。
+/// </summary>
+struct SpriteData {
+	TextureHandle texture;
+
+	// 画面のどこを基準にするかで、0から1の割合。左上が(0,0)、右下が(1,1)。
+	Vector2 anchor;
+
+	// 画像の中の、位置と回転の中心で、0から1の割合。
+	Vector2 pivot;
+
+	// 基準からpivotまでのずれ。
+	Vector2 position;
+
+	Vector2 size;
+
+	// pivotまわりの回転で、単位はラジアン。Yが下向きなので、正で時計回り。
+	float rotation;
+
+	Vector4 color;
+	Matrix4x4 uvTransform;
+
+	// 大きいほど手前。
+	int sortingOrder;
+};
+
+/// <summary>
 /// 描きたい物があるコンポーネントが、描画の担当に描く物を頼むための窓口。
 /// </summary>
 class IRenderQueue {
@@ -51,9 +79,9 @@ public:
 	virtual void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint) = 0;
 
 	/// <summary>
-	/// スプライトを描くように頼む。sortingOrderが大きいほど手前。
+	/// 画面に貼る2Dの画像を描くように頼む。
 	/// </summary>
-	virtual void SubmitSprite(MeshHandle quad, TextureHandle texture, const Matrix4x4& world, const Vector4& color, const Matrix4x4& uvTransform, int sortingOrder) = 0;
+	virtual void SubmitSprite(const SpriteData& sprite) = 0;
 };
 
 } // namespace KujataEngine

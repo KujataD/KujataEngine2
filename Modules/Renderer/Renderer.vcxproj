@@ -16,7 +16,7 @@
     <ClInclude Include="RenderQueue.h" />
     <ClInclude Include="RenderSystem.h" />
     <ClInclude Include="SpritePass.h" />
-    <ClInclude Include="SpriteQuad.h" />
+    <ClInclude Include="SpriteLayout.h" />
     <ClInclude Include="SpriteRenderer.h" />
   </ItemGroup>
   <ItemGroup>
@@ -31,7 +31,7 @@
     <ClCompile Include="RenderQueue.cpp" />
     <ClCompile Include="RenderSystem.cpp" />
     <ClCompile Include="SpritePass.cpp" />
-    <ClCompile Include="SpriteQuad.cpp" />
+    <ClCompile Include="SpriteLayout.cpp" />
     <ClCompile Include="SpriteRenderer.cpp" />
   </ItemGroup>
   <Import Project="..\Module.props" />

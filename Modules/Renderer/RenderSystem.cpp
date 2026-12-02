@@ -43,7 +43,7 @@ void RenderSystem::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	passList_.AddPass(&opaquePass_, RenderStage::Opaque, 0);
 
 	spritePass_.Initialize(gpu_, &passList_, resourcesDirectory, &renderQueue_, &gpuAssets_);
-	passList_.AddPass(&spritePass_, RenderStage::Transparent, 0);
+	passList_.AddPass(&spritePass_, RenderStage::Screen, 0);
 
 	frameLoop.Register(kSubmitRender, [this]() { CollectRenderRequests(); });
 	frameLoop.Register(kRender, [this]() { Draw(); });

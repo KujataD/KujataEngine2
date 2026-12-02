@@ -21,15 +21,8 @@ void RenderQueue::Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4
 	drawRequests_.push_back(request);
 }
 
-void RenderQueue::SubmitSprite(MeshHandle quad, TextureHandle texture, const Matrix4x4& world, const Vector4& color, const Matrix4x4& uvTransform, int sortingOrder) {
-	SpriteRequest request;
-	request.quad = quad;
-	request.texture = texture;
-	request.world = world;
-	request.color = color;
-	request.uvTransform = uvTransform;
-	request.sortingOrder = sortingOrder;
-	spriteRequests_.push_back(request);
+void RenderQueue::SubmitSprite(const SpriteData& sprite) {
+	sprites_.push_back(sprite);
 }
 
 bool RenderQueue::HasCamera() const { return hasCamera_; }
@@ -42,13 +35,13 @@ const DirectionalLightData& RenderQueue::GetDirectionalLight() const { return di
 
 const std::vector<DrawRequest>& RenderQueue::GetDrawRequests() const { return drawRequests_; }
 
-const std::vector<SpriteRequest>& RenderQueue::GetSpriteRequests() const { return spriteRequests_; }
+const std::vector<SpriteData>& RenderQueue::GetSprites() const { return sprites_; }
 
 void RenderQueue::Clear() {
 	hasCamera_ = false;
 	hasDirectionalLight_ = false;
 	drawRequests_.clear();
-	spriteRequests_.clear();
+	sprites_.clear();
 }
 
 } // namespace KujataEngine
