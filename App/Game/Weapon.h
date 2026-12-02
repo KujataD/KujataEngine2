@@ -48,7 +48,7 @@ public:
 	float reloadSeconds = 1.5f;
 
 	// 弾が1秒に進む距離。
-	float bulletSpeed = 8.0f;
+	float bulletSpeed = 20.0f;
 
 	// 弾が1発で減らすHP。
 	int bulletDamage = 4;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AimSpread.h"
+#include "Core/Math/Matrix4x4.h"
 #include "Core/Math/Vector2.h"
 #include "Core/Math/Vector3.h"
 #include "Health.h"
@@ -38,9 +39,9 @@ public:
 	const KujataEngine::Vector3& GetAimPoint() const { return aimPoint_; }
 
 	/// <summary>
-	/// 今の散らばりの半分の角度をラジアンで返す。
+	/// 今の散らばりの円の半径を返す。
 	/// </summary>
-	float GetSpreadHalfAngle() const { return spreadHalfAngle_; }
+	float GetSpreadRadius() const { return spread_->GetRadius(isAiming_); }
 
 	// 1秒に進む距離。
 	float moveSpeed = 3.0f;
@@ -75,6 +76,16 @@ private:
 	/// </summary>
 	bool PickHorizontalPlane(const KujataEngine::Vector2& screenPosition, float planeY, KujataEngine::Vector3* hitPosition);
 
+	/// <summary>
+	/// 世界の点を画面のピクセルへ写す行列を、前のフレームのカメラで作る。最小化中はfalseを返す。
+	/// </summary>
+	bool MakeWorldToScreen(KujataEngine::Matrix4x4* worldToScreen);
+
+	/// <summary>
+	/// 撃ち終えたときに、撃ち始めから跳ねと逆へマウスを引いた分を、跳ねの量を上限にマウスへ戻す。
+	/// </summary>
+	void ReturnPulledMouse(const KujataEngine::Vector2& mousePosition);
+
 	KujataEngine::IInputActions* inputActions_;
 	KujataEngine::ITime* time_;
 	KujataEngine::IWindow* window_;
@@ -89,5 +100,13 @@ private:
 	bool isAiming_ = false;
 	bool isSprinting_ = false;
 	KujataEngine::Vector3 aimPoint_ = {};
-	float spreadHalfAngle_ = 0.0f;
+
+	// 前のフレームで撃ち続けていたかどうか。
+	bool wasFiring_ = false;
+
+	// 撃ち始めた時のマウスの位置で、単位はピクセル。
+	KujataEngine::Vector2 burstStartMousePosition_ = {};
+
+	// マウスを戻した分を世界の長さにした量で、マウスの位置に入る次のフレームで跳ねから引く。
+	KujataEngine::Vector3 pendingKickShift_ = {};
 };

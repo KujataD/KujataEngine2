@@ -25,7 +25,7 @@ public:
 	float hipLookAhead = 1.5f;
 
 	// 構えている間に、マウスが画面の縦の端にあるときにずらす距離。
-	float aimLookAhead = 6.0f;
+	float aimLookAhead = hipLookAhead;
 
 	// 目標の位置へ寄る速さで、大きいほど早く追いつく。単位は1/秒。
 	float followSharpness = 8.0f;

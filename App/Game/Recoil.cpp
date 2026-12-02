@@ -1,10 +1,6 @@
 #include "Recoil.h"
 
-#include "Core/Math/Matrix4x4.h"
-
-#include <algorithm>
 #include <cmath>
-#include <numbers>
 
 using namespace KujataEngine;
 
@@ -17,43 +13,36 @@ void Recoil::Update() {
 
 	// フレームの長さによらず同じ速さで戻るように、指数で減らす。
 	cameraKick_ = cameraKick_ * std::exp(-cameraKickRecoverSharpness * deltaTime);
-	bodyKickVelocity_ = bodyKickVelocity_ * std::exp(-bodyKickRecoverSharpness * deltaTime);
 
 	secondsSinceShot_ += deltaTime;
 	const float scale = secondsSinceShot_ < firingSeconds ? firingRecoverScale : 1.0f;
-	const float recover = recoverDegreesPerSecond * scale * deltaTime;
-	if (std::abs(kickDegrees_) <= recover) {
-		kickDegrees_ = 0.0f;
+	const float recover = recoverDistancePerSecond * scale * deltaTime;
+	const float kickLength = Length(kickOffset_);
+	if (kickLength <= recover) {
+		kickOffset_ = {};
 	} else {
-		kickDegrees_ -= kickDegrees_ > 0.0f ? recover : -recover;
+		kickOffset_ = kickOffset_ * ((kickLength - recover) / kickLength);
 	}
 }
 
 void Recoil::AddShot(const Vector3& direction, bool isAiming) {
-	std::uniform_real_distribution<float> unit(0.0f, 1.0f);
-
-	// 毎発ばらばらに振ると打ち消し合うので、同じ向きへ続けて跳ねさせ、ときどき入れ替える。
-	if (unit(random_) < sideFlipChance) {
-		side_ = -side_;
-	}
-	const float jitter = (unit(random_) * 2.0f - 1.0f) * kickJitterDegrees;
+	std::uniform_real_distribution<float> signedUnit(-1.0f, 1.0f);
 	const float scale = isAiming ? aimingKickScale : 1.0f;
-	kickDegrees_ = std::clamp(kickDegrees_ + (side_ * kickDegrees + jitter) * scale, -maxKickDegrees, maxKickDegrees);
 
-	// 上限に着いたら、反対へ跳ね返らせて端に張り付かせない。
-	if (std::abs(kickDegrees_) >= maxKickDegrees) {
-		side_ = kickDegrees_ > 0.0f ? -1.0f : 1.0f;
+	// 撃った向きを奥、それに直角な床の上の向きを横として、毎回ばらばらに揺らす。
+	const Vector3 side = {direction.z, 0.0f, -direction.x};
+	const float forward = kickForwardDistance + signedUnit(random_) * kickForwardJitter;
+	const float sideways = signedUnit(random_) * kickSideJitter;
+	kickOffset_ = kickOffset_ + (direction * forward + side * sideways) * scale;
+	const float kickLength = Length(kickOffset_);
+	if (kickLength > maxKickDistance) {
+		kickOffset_ = kickOffset_ * (maxKickDistance / kickLength);
 	}
 
 	secondsSinceShot_ = 0.0f;
 	cameraKick_ = cameraKick_ - direction * cameraKickDistance;
-	bodyKickVelocity_ = bodyKickVelocity_ - direction * (bodyKickSpeed * scale);
 }
 
-Vector3 Recoil::Apply(const Vector3& direction) const {
-	return TransformNormal(direction, MakeRotateYMatrix(GetKickAngle()));
-}
-
-float Recoil::GetKickAngle() const {
-	return kickDegrees_ * std::numbers::pi_v<float> / 180.0f;
+Vector3 Recoil::Apply(const Vector3& aimPoint) const {
+	return aimPoint + kickOffset_;
 }

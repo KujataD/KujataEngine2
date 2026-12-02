@@ -1,42 +1,18 @@
 #include "AimSpread.h"
 
-#include "Core/Math/Matrix4x4.h"
-
-#include <algorithm>
+#include <cmath>
 #include <numbers>
 
 using namespace KujataEngine;
 
-AimSpread::AimSpread(ITime* time) : random_(std::random_device{}()) {
-	time_ = time;
+AimSpread::AimSpread() : random_(std::random_device{}()) {
 }
 
-void AimSpread::Update() {
-	const float deltaTime = time_->GetDeltaTime();
-	secondsSinceShot_ += deltaTime;
-	const float scale = secondsSinceShot_ < firingSeconds ? firingRecoverScale : 1.0f;
-	bloomDegrees_ = std::max(0.0f, bloomDegrees_ - recoverDegreesPerSecond * scale * deltaTime);
-}
+Vector3 AimSpread::PickPoint(const Vector3& center, float radius) {
+	std::uniform_real_distribution<float> unit(0.0f, 1.0f);
 
-void AimSpread::AddShot() {
-	// 上限を超えて溜めると、撃つのをやめてもしばらく戻らなくなる。
-	bloomDegrees_ = std::min(bloomDegrees_ + shotDegrees, maxDegrees);
-	secondsSinceShot_ = 0.0f;
-}
-
-float AimSpread::GetHalfAngle(float moveRatio, bool isAiming) const {
-	float degrees = baseDegrees + moveDegrees * std::clamp(moveRatio, 0.0f, 1.0f) + bloomDegrees_;
-	if (isAiming) {
-		degrees *= aimingScale;
-	}
-	degrees = std::min(degrees, maxDegrees);
-	return degrees * std::numbers::pi_v<float> / 180.0f;
-}
-
-Vector3 AimSpread::Scatter(const Vector3& direction, float halfAngle) {
-	if (halfAngle <= 0.0f) {
-		return direction;
-	}
-	std::uniform_real_distribution<float> angle(-halfAngle, halfAngle);
-	return TransformNormal(direction, MakeRotateYMatrix(angle(random_)));
+	// 半径をそのまま一様に選ぶと中心に寄るので、平方根を取って円の中で一様にする。
+	const float distance = radius * std::sqrt(unit(random_));
+	const float angle = 2.0f * std::numbers::pi_v<float> * unit(random_);
+	return center + Vector3{std::cos(angle) * distance, 0.0f, std::sin(angle) * distance};
 }
