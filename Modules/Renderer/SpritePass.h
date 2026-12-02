@@ -2,10 +2,12 @@
 
 #include "GpuAssetTable.h"
 #include "GraphicsKit/ConstantBuffer.h"
+#include "GraphicsKit/IndexBuffer.h"
 #include "GraphicsKit/IRenderPass.h"
 #include "GraphicsKit/IRenderPasses.h"
 #include "GraphicsKit/ShaderCompiler.h"
 #include "GraphicsKit/ShaderResourceHeap.h"
+#include "GraphicsKit/VertexBuffer.h"
 #include "Interface/IGpu.h"
 #include "RenderQueue.h"
 
@@ -16,7 +18,7 @@
 namespace KujataEngine {
 
 /// <summary>
-/// スプライトを、描く順に並べてから後ろの色と混ぜて描く工程。
+/// 画面に貼る2Dの画像を、描く順に並べてから、深度を見ずに後ろの色と混ぜて描く工程。
 /// </summary>
 class SpritePass : public IRenderPass {
 public:
@@ -44,9 +46,14 @@ private:
 	void CreateRootSignature(ID3D12Device* device);
 
 	/// <summary>
-	/// メッシュの頂点を読み、深度を比べるだけで書かずに、両面を混ぜて描く設定をまとめたPSOを作る。
+	/// メッシュの頂点を読み、深度を使わずに、両面を混ぜて描く設定をまとめたPSOを作る。
 	/// </summary>
 	void CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob* pixelShader);
+
+	/// <summary>
+	/// 全部の画像で使い回す、左上が(0,0)、右下が(1,1)の四角形を作る。
+	/// </summary>
+	void CreateQuad(ID3D12Device* device);
 
 	bool isReady_ = false;
 	bool hasWarnedTooManyDraws_ = false;
@@ -58,6 +65,8 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
 	ConstantBuffer transformBuffer_;
 	ConstantBuffer materialBuffer_;
+	VertexBuffer quadVertexBuffer_;
+	IndexBuffer quadIndexBuffer_;
 };
 
 } // namespace KujataEngine

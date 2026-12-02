@@ -43,7 +43,7 @@ void RenderSystem::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	passList_.AddPass(&opaquePass_, RenderStage::Opaque, 0);
 
 	spritePass_.Initialize(gpu_, &passList_, resourcesDirectory, &renderQueue_, &gpuAssets_);
-	passList_.AddPass(&spritePass_, RenderStage::Transparent, 0);
+	passList_.AddPass(&spritePass_, RenderStage::Screen, 0);
 
 	frameLoop.Register(kSubmitRender, [this]() { CollectRenderRequests(); });
 	frameLoop.Register(kRender, [this]() { Draw(); });
@@ -52,18 +52,18 @@ void RenderSystem::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 void RenderSystem::Prepare() { gpuAssets_.UploadAll(gpu_, &shaderResourceHeap_, assets_); }
 
 void RenderSystem::CollectRenderRequests() {
-	for (GameObject* gameObject : scene_->GetGameObjects()) {
+	for (const std::unique_ptr<GameObject>& gameObject : scene_->GetGameObjects()) {
 		if (!gameObject->IsActive()) {
 			continue;
 		}
 
-		for (Component* component : gameObject->GetComponents()) {
+		for (const std::unique_ptr<Component>& component : gameObject->GetComponents()) {
 			if (!component->IsEnabled()) {
 				continue;
 			}
 
 			// 描きたいと宣言したコンポーネントにだけ頼む。
-			IRenderable* renderable = dynamic_cast<IRenderable*>(component);
+			IRenderable* renderable = dynamic_cast<IRenderable*>(component.get());
 			if (renderable != nullptr) {
 				renderable->SubmitRender(&renderQueue_);
 			}

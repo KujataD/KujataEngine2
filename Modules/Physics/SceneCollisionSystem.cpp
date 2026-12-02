@@ -38,10 +38,10 @@ void NotifyCollisionToComponents(GameObject* owner, ColliderComponent* self, Col
 	GameObject* otherOwner = other->GetOwner();
 
 	// 通知の中でComponentが足されて一覧が伸びても壊れないように、始めた時点の数だけを番号で回す。
-	std::vector<Component*>& components = owner->GetComponents();
+	const std::vector<std::unique_ptr<Component>>& components = owner->GetComponents();
 	const size_t componentCount = components.size();
 	for (size_t i = 0; i < componentCount; i++) {
-		Component* component = components[i];
+		Component* component = components[i].get();
 		if (!component || !component->IsEnabled()) {
 			continue;
 		}
@@ -98,18 +98,18 @@ void NotifyCollisionPair(ColliderComponent* colliderA, ColliderComponent* collid
 void CollectSceneColliders(Scene& scene, std::vector<ColliderComponent*>& outColliders) {
 	outColliders.clear();
 
-	for (GameObject* gameObject : scene.GetGameObjects()) {
+	for (const std::unique_ptr<GameObject>& gameObject : scene.GetGameObjects()) {
 		// 削除の印が付いた物は、消えるまでの間も当たらず動かない。
 		if (!gameObject || !gameObject->IsActive() || gameObject->IsDestroyed()) {
 			continue;
 		}
 
-		for (Component* component : gameObject->GetComponents()) {
+		for (const std::unique_ptr<Component>& component : gameObject->GetComponents()) {
 			if (!component || !component->IsEnabled()) {
 				continue;
 			}
 
-			ColliderComponent* collider = dynamic_cast<ColliderComponent*>(component);
+			ColliderComponent* collider = dynamic_cast<ColliderComponent*>(component.get());
 			if (!collider) {
 				continue;
 			}

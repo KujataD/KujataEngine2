@@ -39,6 +39,9 @@ void Asset::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 
 	library_.Initialize(GetAssetDataDirectory());
 	library_.AddMeshLoader(L".obj", &objMeshLoader_);
+	library_.AddMeshLoader(L".fbx", &assimpMeshLoader_);
+	library_.AddMeshLoader(L".glb", &assimpMeshLoader_);
+	library_.AddMeshLoader(L".gltf", &assimpMeshLoader_);
 	library_.AddTextureLoader(L".png", &wicTextureLoader_);
 	library_.AddTextureLoader(L".jpg", &wicTextureLoader_);
 	library_.AddTextureLoader(L".jpeg", &wicTextureLoader_);

@@ -1,30 +1,43 @@
 #include "GameScene.h"
 
 #include "Core/Math/Matrix4x4.h"
+#include "Game/AimCamera.h"
+#include "Game/AimSpread.h"
+#include "Game/CrosshairHud.h"
 #include "Game/Enemy.h"
 #include "Game/GameLayers.h"
 #include "Game/GameRule.h"
 #include "Game/Health.h"
-#include "Game/MovementFollower.h"
+#include "Game/HiddenOutsideVision.h"
 #include "Game/PlayerController.h"
+#include "Game/PlayerVision.h"
+#include "Game/Recoil.h"
+#include "Game/TiledBoxMesh.h"
 #include "Game/Weapon.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/RigidbodyComponent.h"
 #include "Renderer/Camera.h"
 #include "Renderer/DirectionalLight.h"
 #include "Renderer/MeshRenderer.h"
+#include "Renderer/SpriteRenderer.h"
 
+#include <array>
 #include <numbers>
 
 using namespace KujataEngine;
 
-void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions) {
+void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindow* window) {
 	assets_ = assets;
+	window_ = window;
 
-	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読む。
-	playerModel_ = assets->LoadModel("Models/tori/tori.obj");
-	enemyTexture_ = assets->LoadTexture("Textures/uvChecker.png");
-	fireSound_ = assets->LoadSound("Sounds/Shot.mp3");
+	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読み、コードで作るメッシュもここで足す。
+	playerModel_ = assets->LoadModel(kPlayerModelPath);
+	for (int i = 0; i < kEnemyCount; i++) {
+		enemyModels_[i] = assets->LoadModel(kEnemyModelPaths[i]);
+	}
+	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
+	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
+	fireSound_ = assets->LoadSound(kFireSoundPath);
 
 	// 組み直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
 	PlayerController::RegisterActions(inputActions);
@@ -34,86 +47,147 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions) {
 void GameScene::Build(Scene* scene) {
 	scene_ = scene;
 
+	// マウスの位置は照準の画像で見せるので、OSのカーソルは隠す。
+	window_->SetCursorVisible(false);
+
 	CreateLight();
 	CreateFloor();
+	for (int i = 0; i < kWallCount; i++) {
+		CreateWall(kWallPositions[i], kWallSizes[i]);
+	}
 
-	GameObject* player = scene_->CreateGameObject();
-	player->SetLayer(GameLayer::kPlayer);
-	player->GetTransform().translation_ = {0.0f, 0.5f, -1.0f};
-	player->GetTransform().scale_ = {0.4f, 0.4f, 0.4f};
-	player->AddComponent(new MeshRenderer(playerModel_.mesh, playerModel_.texture));
-
-	BoxColliderComponent* playerCollider = new BoxColliderComponent();
-	playerCollider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet));
-	player->AddComponent(playerCollider);
-
-	Health* playerHealth = new Health(playerInitHP);
-	player->AddComponent(playerHealth);
-
-	// Updateは作った順なので、自機の後に作って追わせる。
-	GameObject* camera = scene_->CreateGameObject();
-	camera->GetTransform().translation_ = player->GetTransform().translation_ + cameraOffset;
-	camera->GetTransform().rotation_ = {std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f};
-	Camera* cameraComponent = new Camera();
-	camera->AddComponent(cameraComponent);
-	camera->AddComponent(new MovementFollower(&player->GetTransform()));
-
-	Weapon* weapon = new Weapon(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	weapon->bulletDamage = bulletDamage;
-	weapon->fireSound = fireSound_;
-	weapon->bulletLayer = GameLayer::kPlayerBullet;
-	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
-	player->AddComponent(weapon);
-
-	player->AddComponent(new PlayerController(cameraComponent, weapon));
+	GameObject* player = CreatePlayer();
 
 	// 敵は狙う相手として自機を受け取るので、自機の後に作る。
-	CreateEnemy({-2.5f, 0.5f, 4.0f}, player, 0.0f);
-	CreateEnemy({0.0f, 0.5f, 4.0f}, player, -10.0f);
-	CreateEnemy({2.5f, 0.5f, 4.0f}, player, 10.0f);
+	for (int i = 0; i < kEnemyCount; i++) {
+		CreateEnemy(enemyModels_[i], kEnemyPositions[i], player, kEnemyNoiseSeeds[i]);
+	}
 
 	GameObject* gameRule = scene_->CreateGameObject();
-	gameRule->AddComponent(new GameRule(playerHealth));
+	gameRule->AddComponent<GameRule>(player->GetComponent<Health>());
 }
 
 void GameScene::CreateLight() {
 	GameObject* light = scene_->CreateGameObject();
 	light->GetTransform().rotation_ = {0.9f, -0.5f, 0.0f};
-	light->AddComponent(new DirectionalLight());
+	light->AddComponent<DirectionalLight>();
 }
 
 void GameScene::CreateFloor() {
 	GameObject* floor = scene_->CreateGameObject();
 	floor->GetTransform().translation_ = {0.0f, -floorThickness * 0.5f, 0.0f};
-	floor->GetTransform().scale_ = {floorSize, floorThickness, floorSize};
-	floor->AddComponent(new MeshRenderer(assets_->GetCubeMesh(), assets_->GetWhiteTexture()));
+	floor->AddComponent<MeshRenderer>(floorMesh_, floorTexture_);
 }
 
-void GameScene::CreateEnemy(const Vector3& position, GameObject* target, float noiseSeed) {
+void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
+	GameObject* wall = scene_->CreateGameObject();
+	wall->SetLayer(GameLayer::kWall);
+	wall->GetTransform().translation_ = position;
+	wall->GetTransform().scale_ = size;
+
+	MeshRenderer* renderer = wall->AddComponent<MeshRenderer>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	renderer->tint = wallTint;
+
+	// 動かない物なのでRigidbodyは付けず、当たった相手だけが押し出される。
+	wall->AddComponent<BoxColliderComponent>();
+}
+
+GameObject* GameScene::CreatePlayer() {
+	GameObject* player = scene_->CreateGameObject();
+	player->SetLayer(GameLayer::kPlayer);
+	player->GetTransform().translation_ = kPlayerPosition;
+	player->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
+	player->AddComponent<MeshRenderer>(playerModel_.mesh, playerModel_.texture);
+
+	BoxColliderComponent* collider = player->AddComponent<BoxColliderComponent>();
+	collider->SetCenter(kCharacterColliderCenter);
+	collider->SetSize(kCharacterColliderSize);
+	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet) | GameLayer::ToMask(GameLayer::kWall));
+
+	// 壁から押し出されるようにRigidbodyを付け、床に当たり判定がないので重力は切る。
+	RigidbodyComponent* rigidbody = player->AddComponent<RigidbodyComponent>();
+	rigidbody->SetGravityScale(0.0f);
+
+	player->AddComponent<Health>(playerInitHP);
+
+	Weapon* weapon = player->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	weapon->interval = playerFireInterval;
+	weapon->bulletSpeed = playerBulletSpeed;
+	weapon->bulletDamage = playerBulletDamage;
+	weapon->magazineSize = playerMagazineSize;
+	weapon->reloadSeconds = playerReloadSeconds;
+	weapon->muzzleHeight = characterMuzzleHeight;
+	weapon->fireSound = fireSound_;
+	weapon->bulletLayer = GameLayer::kPlayerBullet;
+	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall);
+
+	AimSpread* spread = player->AddComponent<AimSpread>();
+	Recoil* recoil = player->AddComponent<Recoil>();
+
+	// Updateは作った順なので、カメラの物は自機の後に作って追わせる。自機はカメラの行列でマウスの点を求めるので、カメラの部品を先に付ける。
+	GameObject* camera = scene_->CreateGameObject();
+	camera->GetTransform().rotation_ = {std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f};
+	Camera* cameraComponent = camera->AddComponent<Camera>();
+
+	PlayerController* controller = player->AddComponent<PlayerController>(cameraComponent, weapon, spread, recoil);
+
+	// 向きが決まった後で視界を出すように、PlayerControllerの後に付ける。
+	player->AddComponent<PlayerVision>(GameLayer::ToMask(GameLayer::kWall));
+
+	AimCamera* aimCamera = camera->AddComponent<AimCamera>(controller, recoil);
+	aimCamera->offset = cameraOffset;
+
+	CreateCrosshairHud(controller, weapon, recoil, cameraComponent);
+	return player;
+}
+
+void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, GameObject* target, float noiseSeed) {
 	GameObject* enemy = scene_->CreateGameObject();
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
-	enemy->AddComponent(new MeshRenderer(assets_->GetCubeMesh(), enemyTexture_));
+	enemy->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
+	MeshRenderer* renderer = enemy->AddComponent<MeshRenderer>(model.mesh, model.texture);
 
-	BoxColliderComponent* collider = new BoxColliderComponent();
-	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy));
-	enemy->AddComponent(collider);
+	BoxColliderComponent* collider = enemy->AddComponent<BoxColliderComponent>();
+	collider->SetCenter(kCharacterColliderCenter);
+	collider->SetSize(kCharacterColliderSize);
+	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall));
 
 	// 敵どうしが重ならないように押し出させ、床に当たり判定がないので重力は切る。
-	RigidbodyComponent* rigidbody = new RigidbodyComponent();
+	RigidbodyComponent* rigidbody = enemy->AddComponent<RigidbodyComponent>();
 	rigidbody->SetGravityScale(0.0f);
-	enemy->AddComponent(rigidbody);
 
-	Weapon* weapon = new Weapon(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	Weapon* weapon = enemy->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
 	weapon->interval = enemyFireInterval;
 	weapon->bulletSpeed = enemyBulletSpeed;
 	weapon->bulletDamage = enemyBulletDamage;
 	weapon->bulletTint = enemyBulletTint;
 	weapon->muzzleDistance = enemyMuzzleDistance;
+	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
-	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer);
-	enemy->AddComponent(weapon);
+	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
-	enemy->AddComponent(new Enemy(weapon, target, noiseSeed));
-	enemy->AddComponent(new Health(enemyInitHP));
+	enemy->AddComponent<Enemy>(weapon, target, noiseSeed);
+	enemy->AddComponent<Health>(enemyInitHP);
+	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, renderer);
+}
+
+SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {
+	GameObject* gameObject = scene_->CreateGameObject();
+	SpriteRenderer* sprite = gameObject->AddComponent<SpriteRenderer>(texture);
+	sprite->sortingOrder = sortingOrder;
+	return sprite;
+}
+
+void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera) {
+	SpriteRenderer* ammoBack = CreateHudSprite(assets_->GetWhiteTexture(), 0);
+	SpriteRenderer* ammoFill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
+	std::array<SpriteRenderer*, CrosshairHud::kTickCount> ticks = {};
+	for (SpriteRenderer*& tick : ticks) {
+		tick = CreateHudSprite(assets_->GetWhiteTexture(), 2);
+	}
+	SpriteRenderer* dot = CreateHudSprite(assets_->GetWhiteTexture(), 2);
+
+	GameObject* hud = scene_->CreateGameObject();
+	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, ticks, dot, ammoBack, ammoFill);
 }

@@ -38,6 +38,9 @@ private:
 	// 相手がこれより近いと向きが決まらない。
 	static constexpr float kMinAimDistance = 0.01f;
 
+	// モデルの前の向きのずれで、単位はラジアン。
+	static constexpr float kModelYawOffset = 0.0f;
+
 	// xとzを別の揺れにするために、ノイズの行を離す幅。
 	static constexpr float kAxisRowOffset = 100.0f;
 

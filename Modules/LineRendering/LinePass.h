@@ -10,14 +10,20 @@
 
 #include <d3d12.h>
 #include <filesystem>
+#include <vector>
 #include <wrl/client.h>
 
 namespace KujataEngine {
 
 /// <summary>
-/// 太い線の一覧1つ分の、CPUから書けるバッファと、シェーダーが読むための棚の名札。
+/// 太い線の一覧1つ分の、CPUから書けるバッファと、シェーダーが読むための棚の名札と、描く設定。
 /// </summary>
 struct ThickLineList {
+	// このフレームに描く線で、LineRenderingが持つ一覧を借りる。
+	const std::vector<ThickLineSegment>* source = nullptr;
+
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
+
 	Microsoft::WRL::ComPtr<ID3D12Resource> buffer;
 
 	// 作った後はずっと書き込める状態にしておく。
@@ -52,14 +58,14 @@ private:
 	void CreateRootSignature(ID3D12Device* device);
 
 	/// <summary>
-	/// 太い線を上限の本数まで入れられるバッファと、棚の名札を作る。
+	/// sourceの線を上限の本数まで入れられるバッファと、棚の名札を作る。
 	/// </summary>
-	ThickLineList CreateThickLineList(ID3D12Device* device);
+	ThickLineList CreateThickLineList(ID3D12Device* device, const std::vector<ThickLineSegment>* source, Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState);
 
 	/// <summary>
-	/// 細い線か太い線かと、深度テストの有無に合わせたPSOを作る。
+	/// 細い線か太い線かと、深度テストの有無と、混ぜ方に合わせたPSOを作る。
 	/// </summary>
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob* pixelShader, bool isThin, bool depthTest);
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob* pixelShader, bool isThin, bool depthTest, LineBlend blend);
 
 	bool isReady_ = false;
 	const LineBatches* batches_ = nullptr;
@@ -68,16 +74,16 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> thinDepthTestedState_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> thinAlwaysVisibleState_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> thickDepthTestedState_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> thickAlwaysVisibleState_;
 
 	// CPUから毎フレーム書き込むバッファで、作った後はずっと書き込める状態にしておく。
 	Microsoft::WRL::ComPtr<ID3D12Resource> thinVertexBuffer_;
 	LineVertex* thinVertices_ = nullptr;
 
-	// 名札は始まりの位置が決まっているので、深度テストの有無で一覧を分け、どちらも頭から詰める。
-	ThickLineList thickDepthTested_;
-	ThickLineList thickAlwaysVisible_;
+	// 太い線の一覧の数で、深度テストの有無と混ぜ方の組み合わせ。
+	static const UINT kThickLineListCount = 4;
+
+	// 名札は始まりの位置が決まっているので、描く設定ごとに一覧を分け、どれも頭から詰める。描く順に並べる。
+	ThickLineList thickLists_[kThickLineListCount];
 
 	ConstantBuffer constantBuffer_;
 };

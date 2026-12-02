@@ -7,10 +7,11 @@
 namespace KujataEngine {
 
 /// <summary>
-/// モデルのファイルから読み取った内容で、画像がなければtexturePathは空になる。
+/// モデルのファイルから読み取った内容で、画像がなければtexturePathは空に、骨がなければskeletonは空になる。
 /// </summary>
 struct LoadedModelFile {
 	MeshData mesh;
+	SkeletonData skeleton;
 	std::filesystem::path texturePath;
 };
 

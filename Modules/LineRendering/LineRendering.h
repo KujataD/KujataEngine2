@@ -48,6 +48,8 @@ struct LineBatches {
 	std::vector<LineVertex> thinAlwaysVisible;
 	std::vector<ThickLineSegment> thickDepthTested;
 	std::vector<ThickLineSegment> thickAlwaysVisible;
+	std::vector<ThickLineSegment> thickScreenDepthTested;
+	std::vector<ThickLineSegment> thickScreenAlwaysVisible;
 
 	/// <summary>
 	/// 全部の一覧を空にする。
@@ -68,7 +70,7 @@ public:
 	void Startup(ServiceRegistry& services, FrameLoop& frameLoop) override;
 
 	void SubmitLine(const Vector3& start, const Vector3& end, const Vector4& color, bool depthTest) override;
-	void SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest) override;
+	void SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest, LineBlend blend) override;
 
 private:
 	LineBatches batches_;

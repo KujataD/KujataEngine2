@@ -4,7 +4,8 @@
 #include "SceneGraph/WorldTransform.h"
 
 #include <cstdint>
-
+#include <memory>
+#include <utility>
 #include <vector>
 
 namespace KujataEngine {
@@ -18,14 +19,14 @@ class Scene;
 class GameObject {
 public:
 	/// <summary>
-	/// 持っているComponentをすべてdeleteする。
+	/// 型Tのコンポーネントをargsで作って付け、消す責任はGameObjectが持つ。返すポインタは借りるだけで、消してはいけない。
 	/// </summary>
-	~GameObject();
-
-	/// <summary>
-	/// newで作ったComponentを受け取り、消す責任もGameObjectが持つ。
-	/// </summary>
-	void AddComponent(Component* component);
+	template<typename T, typename... Args> T* AddComponent(Args&&... args) {
+		std::unique_ptr<T> component = std::make_unique<T>(std::forward<Args>(args)...);
+		T* added = component.get();
+		AttachComponent(std::move(component));
+		return added;
+	}
 
 	/// <summary>
 	/// 有効で、まだStartしていないComponentのStartを呼ぶ。
@@ -63,8 +64,8 @@ public:
 	/// 指定の型のComponentを探し、なければnullptrを返す。
 	/// </summary>
 	template<typename T> T* GetComponent() {
-		for (Component* component : components_) {
-			T* found = dynamic_cast<T*>(component);
+		for (const std::unique_ptr<Component>& component : components_) {
+			T* found = dynamic_cast<T*>(component.get());
 			if (found != nullptr) {
 				return found;
 			}
@@ -72,7 +73,7 @@ public:
 		return nullptr;
 	}
 
-	std::vector<Component*>& GetComponents() { return components_; }
+	const std::vector<std::unique_ptr<Component>>& GetComponents() const { return components_; }
 
 	void SetActive(bool isActive) { isActive_ = isActive; }
 	bool IsActive() const { return isActive_; }
@@ -88,12 +89,17 @@ public:
 	uint32_t GetLayer() const { return layer_; }
 
 private:
+	/// <summary>
+	/// 作ったComponentに持ち主を教えて、一覧の最後に足す。
+	/// </summary>
+	void AttachComponent(std::unique_ptr<Component> component);
+
 	WorldTransform transform_;
 	Scene* scene_ = nullptr;
 	bool isActive_ = true;
 	bool isDestroyed_ = false;
 	uint32_t layer_ = 0;
-	std::vector<Component*> components_;
+	std::vector<std::unique_ptr<Component>> components_;
 };
 
 } // namespace KujataEngine

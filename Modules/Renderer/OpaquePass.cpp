@@ -17,8 +17,12 @@ struct TransformData {
 	Matrix4x4 worldViewProjection;
 	Matrix4x4 worldInverseTranspose;
 	Vector4 tint;
+
+	// 光の計算をしないなら1、するなら0。HLSLの16バイトの区切りに合うように詰め物を入れる。
+	float unlit;
+	float padding[3];
 };
-static_assert(sizeof(TransformData) == 144, "TransformDataの大きさが変わったらObject3D.VS.hlslも直す。");
+static_assert(sizeof(TransformData) == 160, "TransformDataの大きさが変わったらObject3D.VS.hlslも直す。");
 
 // Object3D.PS.hlslのLightDataと並びを合わせ、HLSLの16バイトの区切りに合うように詰め物を入れる。
 struct LightData {
@@ -105,6 +109,7 @@ void OpaquePass::Execute(const RenderContext& context) {
 		transformData.worldViewProjection = request.world * context.viewProjection;
 		transformData.worldInverseTranspose = Transpose(Inverse(request.world));
 		transformData.tint = request.tint;
+		transformData.unlit = request.isUnlit ? 1.0f : 0.0f;
 		transformBuffer_.Write(drawIndex, &transformData);
 		transformBuffer_.Bind(list, kTransformRootParameterIndex, drawIndex);
 

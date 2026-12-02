@@ -1,6 +1,6 @@
 // 描く側が頂点シェーダーへ渡す定数バッファと並びを合わせる。
 cbuffer TransformData : register(b0) {
-	float4x4 gWorldViewProjection;
+	float4x4 gSpriteToClip;
 };
 
 // AssetData.hのMeshVertexと並びを合わせ、法線は受け取るだけで使わない。
@@ -17,7 +17,7 @@ struct VertexOutput {
 
 VertexOutput main(VertexInput input) {
 	VertexOutput output;
-	output.position = mul(float4(input.position, 1.0f), gWorldViewProjection);
+	output.position = mul(float4(input.position, 1.0f), gSpriteToClip);
 	output.texcoord = input.texcoord;
 	return output;
 }

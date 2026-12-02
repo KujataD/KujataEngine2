@@ -48,6 +48,7 @@ public:
 
 	uint32_t GetMeshCount() override;
 	const MeshData& GetMeshData(MeshHandle handle) override;
+	const SkeletonData& GetSkeletonData(SkeletonHandle handle) override;
 	uint32_t GetTextureCount() override;
 	const ImageData& GetImageData(TextureHandle handle) override;
 	const SoundData& GetSoundData(SoundHandle handle) override;
@@ -63,6 +64,7 @@ private:
 	// ハンドルの番号がそのまま配列の番号になる。
 	std::vector<MeshData> meshes_;
 	std::vector<ImageData> images_;
+	std::vector<SkeletonData> skeletons_;
 
 	// 鳴っている間は波形を読まれ続けるので、終了まで消さない。
 	std::vector<SoundData> sounds_;

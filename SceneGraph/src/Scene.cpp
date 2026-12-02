@@ -4,16 +4,10 @@
 
 namespace KujataEngine {
 
-Scene::~Scene() {
-	for (GameObject* gameObject : gameObjects_) {
-		delete gameObject;
-	}
-}
-
 GameObject* Scene::CreateGameObject() {
-	GameObject* gameObject = new GameObject();
+	gameObjects_.push_back(std::make_unique<GameObject>());
+	GameObject* gameObject = gameObjects_.back().get();
 	gameObject->SetScene(this);
-	gameObjects_.push_back(gameObject);
 	return gameObject;
 }
 
@@ -23,14 +17,14 @@ void Scene::Update() {
 
 	// どの物のUpdateよりも前に、新しいComponentのStartを全部済ませる。
 	for (size_t i = 0; i < objectCount; i++) {
-		GameObject* gameObject = gameObjects_[i];
+		GameObject* gameObject = gameObjects_[i].get();
 		if (gameObject->IsActive() && !gameObject->IsDestroyed()) {
 			gameObject->StartComponents();
 		}
 	}
 
 	for (size_t i = 0; i < objectCount; i++) {
-		GameObject* gameObject = gameObjects_[i];
+		GameObject* gameObject = gameObjects_[i].get();
 		if (gameObject->IsActive() && !gameObject->IsDestroyed()) {
 			gameObject->Update();
 		}
@@ -44,9 +38,9 @@ void Scene::AddDestroyListener(std::function<void(GameObject*)> listener) {
 void Scene::FlushDestroyed() {
 	// 先に集めておくので、この処理の中で新しく印を付けた物は次のフレームで消える。
 	std::vector<GameObject*> destroyedObjects;
-	for (GameObject* gameObject : gameObjects_) {
+	for (const std::unique_ptr<GameObject>& gameObject : gameObjects_) {
 		if (gameObject->IsDestroyed()) {
-			destroyedObjects.push_back(gameObject);
+			destroyedObjects.push_back(gameObject.get());
 		}
 	}
 
@@ -58,14 +52,14 @@ void Scene::FlushDestroyed() {
 		gameObject->CallOnDestroy();
 	}
 
+	// 一覧から外すと、持っていたunique_ptrと一緒に物も消える。
 	for (GameObject* gameObject : destroyedObjects) {
-		gameObjects_.erase(std::find(gameObjects_.begin(), gameObjects_.end(), gameObject));
-		delete gameObject;
+		gameObjects_.erase(std::find_if(gameObjects_.begin(), gameObjects_.end(), [gameObject](const std::unique_ptr<GameObject>& owned) { return owned.get() == gameObject; }));
 	}
 }
 
 void Scene::UpdateWorldTransforms() {
-	for (GameObject* gameObject : gameObjects_) {
+	for (const std::unique_ptr<GameObject>& gameObject : gameObjects_) {
 		gameObject->GetTransform().UpdateWorldMatrix();
 	}
 }

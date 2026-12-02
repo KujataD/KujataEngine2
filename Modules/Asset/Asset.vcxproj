@@ -8,6 +8,7 @@
     <ClInclude Include="Asset.h" />
     <ClInclude Include="AssetLibrary.h" />
     <ClInclude Include="AssetPath.h" />
+    <ClInclude Include="AssimpMeshLoader.h" />
     <ClInclude Include="CubeMesh.h" />
     <ClInclude Include="IMeshFileLoader.h" />
     <ClInclude Include="ISoundFileLoader.h" />
@@ -21,6 +22,7 @@
     <ClCompile Include="Asset.cpp" />
     <ClCompile Include="AssetLibrary.cpp" />
     <ClCompile Include="AssetPath.cpp" />
+    <ClCompile Include="AssimpMeshLoader.cpp" />
     <ClCompile Include="CubeMesh.cpp" />
     <ClCompile Include="MediaFoundationSoundLoader.cpp" />
     <ClCompile Include="ObjMeshLoader.cpp" />
@@ -29,4 +31,5 @@
   </ItemGroup>
   <Import Project="..\Module.props" />
   <Import Project="..\..\externals\DirectXTex.props" />
+  <Import Project="..\..\externals\assimp.props" />
 </Project>

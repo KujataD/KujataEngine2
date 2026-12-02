@@ -28,9 +28,6 @@ static_assert(sizeof(ThickLineSegment) == 48, "ThickLineSegmentの大きさが�
 // 太い線1本を、三角形2つ分の6頂点で描く。
 static const UINT kVerticesPerThickLine = 6;
 
-// 太い線の一覧の名札の数で、深度テストありとなしの2つ。
-static const UINT kThickLineListCount = 2;
-
 void LinePass::Initialize(IGpu* gpu, IRenderPasses* renderPasses, const std::filesystem::path& resourcesDirectory, const LineBatches* batches) {
 	batches_ = batches;
 	shaderResourceHeap_ = renderPasses->GetShaderResourceHeap();
@@ -56,19 +53,21 @@ void LinePass::Initialize(IGpu* gpu, IRenderPasses* renderPasses, const std::fil
 
 	ID3D12Device* device = gpu->GetDevice();
 	CreateRootSignature(device);
-	thinDepthTestedState_ = CreatePipelineState(gpu, thinVertexShader.Get(), thinPixelShader.Get(), true, true);
-	thinAlwaysVisibleState_ = CreatePipelineState(gpu, thinVertexShader.Get(), thinPixelShader.Get(), true, false);
-	thickDepthTestedState_ = CreatePipelineState(gpu, thickVertexShader.Get(), thickPixelShader.Get(), false, true);
-	thickAlwaysVisibleState_ = CreatePipelineState(gpu, thickVertexShader.Get(), thickPixelShader.Get(), false, false);
+	thinDepthTestedState_ = CreatePipelineState(gpu, thinVertexShader.Get(), thinPixelShader.Get(), true, true, LineBlend::Alpha);
+	thinAlwaysVisibleState_ = CreatePipelineState(gpu, thinVertexShader.Get(), thinPixelShader.Get(), true, false, LineBlend::Alpha);
 
 	// 毎フレーム書き込むので、CPUから書けるバッファを上限の分だけ作り、開いたままにする。
 	thinVertexBuffer_ = CreateUploadBuffer(device, sizeof(LineVertex) * 2 * kMaxThinLineCount);
 	HRESULT result = thinVertexBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&thinVertices_));
 	KUJATA_ASSERT(SUCCEEDED(result));
 
-	// 片方に全部が来ることもあるので、どちらも上限の本数まで入れられるようにする。
-	thickDepthTested_ = CreateThickLineList(device);
-	thickAlwaysVisible_ = CreateThickLineList(device);
+	// 1つに全部が来ることもあるので、どれも上限の本数まで入れられるようにする。
+	IDxcBlob* thickVS = thickVertexShader.Get();
+	IDxcBlob* thickPS = thickPixelShader.Get();
+	thickLists_[0] = CreateThickLineList(device, &batches_->thickDepthTested, CreatePipelineState(gpu, thickVS, thickPS, false, true, LineBlend::Alpha));
+	thickLists_[1] = CreateThickLineList(device, &batches_->thickScreenDepthTested, CreatePipelineState(gpu, thickVS, thickPS, false, true, LineBlend::Screen));
+	thickLists_[2] = CreateThickLineList(device, &batches_->thickAlwaysVisible, CreatePipelineState(gpu, thickVS, thickPS, false, false, LineBlend::Alpha));
+	thickLists_[3] = CreateThickLineList(device, &batches_->thickScreenAlwaysVisible, CreatePipelineState(gpu, thickVS, thickPS, false, false, LineBlend::Screen));
 
 	constantBuffer_.Initialize(device, sizeof(LineConstants), 1);
 	isReady_ = true;
@@ -81,9 +80,11 @@ void LinePass::Execute(const RenderContext& context) {
 
 	const UINT thinDepthTestedCount = static_cast<UINT>(batches_->thinDepthTested.size());
 	const UINT thinAlwaysVisibleCount = static_cast<UINT>(batches_->thinAlwaysVisible.size());
-	const UINT thickDepthTestedCount = static_cast<UINT>(batches_->thickDepthTested.size());
-	const UINT thickAlwaysVisibleCount = static_cast<UINT>(batches_->thickAlwaysVisible.size());
-	if (thinDepthTestedCount + thinAlwaysVisibleCount + thickDepthTestedCount + thickAlwaysVisibleCount == 0) {
+	UINT thickCount = 0;
+	for (const ThickLineList& thickList : thickLists_) {
+		thickCount += static_cast<UINT>(thickList.source->size());
+	}
+	if (thinDepthTestedCount + thinAlwaysVisibleCount + thickCount == 0) {
 		return;
 	}
 
@@ -91,8 +92,9 @@ void LinePass::Execute(const RenderContext& context) {
 	// 細い線は深度テストありの線を前に、なしの線を後ろに続けて置き、描くときは始める位置をずらす。
 	std::memcpy(thinVertices_, batches_->thinDepthTested.data(), sizeof(LineVertex) * thinDepthTestedCount);
 	std::memcpy(thinVertices_ + thinDepthTestedCount, batches_->thinAlwaysVisible.data(), sizeof(LineVertex) * thinAlwaysVisibleCount);
-	std::memcpy(thickDepthTested_.segments, batches_->thickDepthTested.data(), sizeof(ThickLineSegment) * thickDepthTestedCount);
-	std::memcpy(thickAlwaysVisible_.segments, batches_->thickAlwaysVisible.data(), sizeof(ThickLineSegment) * thickAlwaysVisibleCount);
+	for (const ThickLineList& thickList : thickLists_) {
+		std::memcpy(thickList.segments, thickList.source->data(), sizeof(ThickLineSegment) * thickList.source->size());
+	}
 
 	LineConstants constants = {};
 	constants.viewProjection = context.viewProjection;
@@ -132,19 +134,18 @@ void LinePass::Execute(const RenderContext& context) {
 		}
 	}
 
-	if (thickDepthTestedCount + thickAlwaysVisibleCount > 0) {
+	if (thickCount > 0) {
 		// 頂点の入力は使わず、頂点シェーダーが頂点の番号から何本目の線のどの角かを求める。
 		list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		if (thickDepthTestedCount > 0) {
-			list->SetPipelineState(thickDepthTestedState_.Get());
-			list->SetGraphicsRootDescriptorTable(kThickLinesRootParameterIndex, thickDepthTested_.gpuHandle);
-			list->DrawInstanced(thickDepthTestedCount * kVerticesPerThickLine, 1, 0, 0);
-		}
-		if (thickAlwaysVisibleCount > 0) {
-			list->SetPipelineState(thickAlwaysVisibleState_.Get());
-			list->SetGraphicsRootDescriptorTable(kThickLinesRootParameterIndex, thickAlwaysVisible_.gpuHandle);
-			list->DrawInstanced(thickAlwaysVisibleCount * kVerticesPerThickLine, 1, 0, 0);
+		for (const ThickLineList& thickList : thickLists_) {
+			const UINT count = static_cast<UINT>(thickList.source->size());
+			if (count == 0) {
+				continue;
+			}
+			list->SetPipelineState(thickList.pipelineState.Get());
+			list->SetGraphicsRootDescriptorTable(kThickLinesRootParameterIndex, thickList.gpuHandle);
+			list->DrawInstanced(count * kVerticesPerThickLine, 1, 0, 0);
 		}
 	}
 }
@@ -168,8 +169,10 @@ void LinePass::CreateRootSignature(ID3D12Device* device) {
 	rootSignature_ = CreateRootSignatureFromDescription(device, description);
 }
 
-ThickLineList LinePass::CreateThickLineList(ID3D12Device* device) {
+ThickLineList LinePass::CreateThickLineList(ID3D12Device* device, const std::vector<ThickLineSegment>* source, ComPtr<ID3D12PipelineState> pipelineState) {
 	ThickLineList list;
+	list.source = source;
+	list.pipelineState = pipelineState;
 
 	// 毎フレーム書き込むので、CPUから書けるバッファを開いたままにする。同じバッファを上書きするので、名札は1回作ればよい。
 	list.buffer = CreateUploadBuffer(device, sizeof(ThickLineSegment) * kMaxThickLineCount);
@@ -191,7 +194,7 @@ ThickLineList LinePass::CreateThickLineList(ID3D12Device* device) {
 	return list;
 }
 
-ComPtr<ID3D12PipelineState> LinePass::CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob* pixelShader, bool isThin, bool depthTest) {
+ComPtr<ID3D12PipelineState> LinePass::CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob* pixelShader, bool isThin, bool depthTest, LineBlend blend) {
 	// LineVertexとLine.VS.hlslのVertexInputと並びを合わせる。
 	D3D12_INPUT_ELEMENT_DESC inputElements[2] = {};
 	inputElements[0].SemanticName = "POSITION";
@@ -218,15 +221,21 @@ ComPtr<ID3D12PipelineState> LinePass::CreatePipelineState(IGpu* gpu, IDxcBlob* v
 	}
 
 	// 色のアルファで下と混ぜ、薄い線は透けて見えるようにする。画面のアルファは変えない。
-	D3D12_RENDER_TARGET_BLEND_DESC& blend = description.BlendState.RenderTarget[0];
-	blend.BlendEnable = TRUE;
-	blend.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-	blend.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-	blend.BlendOp = D3D12_BLEND_OP_ADD;
-	blend.SrcBlendAlpha = D3D12_BLEND_ZERO;
-	blend.DestBlendAlpha = D3D12_BLEND_ONE;
-	blend.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-	blend.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	D3D12_RENDER_TARGET_BLEND_DESC& blendState = description.BlendState.RenderTarget[0];
+	blendState.BlendEnable = TRUE;
+	blendState.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	blendState.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+	blendState.BlendOp = D3D12_BLEND_OP_ADD;
+	blendState.SrcBlendAlpha = D3D12_BLEND_ZERO;
+	blendState.DestBlendAlpha = D3D12_BLEND_ONE;
+	blendState.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+	blendState.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+
+	// スクリーンは「色 ×（1 − 下の色）＋ 下の色」で、重ねるほど白へ近づくが超えない。
+	if (blend == LineBlend::Screen) {
+		blendState.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+		blendState.DestBlend = D3D12_BLEND_ONE;
+	}
 	description.SampleMask = UINT32_MAX;
 
 	// 板の表と裏を気にしなくて済むように、どちら向きの三角形も描く。

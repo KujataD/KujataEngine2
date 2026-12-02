@@ -3,6 +3,8 @@ cbuffer TransformData : register(b0) {
 	float4x4 gWorldViewProjection;
 	float4x4 gWorldInverseTranspose;
 	float4 gTint;
+	float gUnlit;
+	float3 gPadding;
 };
 
 // AssetData.hのMeshVertexとOpaquePassの入力の設定と並びを合わせる。
@@ -17,6 +19,7 @@ struct VertexOutput {
 	float2 texcoord : TEXCOORD;
 	float3 normal : NORMAL;
 	float4 tint : COLOR;
+	nointerpolation float unlit : UNLIT;
 };
 
 VertexOutput main(VertexInput input) {
@@ -28,5 +31,6 @@ VertexOutput main(VertexInput input) {
 
 	// ピクセルシェーダーはb0を見ないので、出力で渡す。
 	output.tint = gTint;
+	output.unlit = gUnlit;
 	return output;
 }

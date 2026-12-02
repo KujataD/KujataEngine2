@@ -75,6 +75,11 @@ public:
 	virtual const MeshData& GetMeshData(MeshHandle handle) = 0;
 
 	/// <summary>
+	/// 骨の親子のデータを返し、範囲外のハンドルなら骨のない0番を返す。
+	/// </summary>
+	virtual const SkeletonData& GetSkeletonData(SkeletonHandle handle) = 0;
+
+	/// <summary>
 	/// 登録されている画像の数を返す。
 	/// </summary>
 	virtual uint32_t GetTextureCount() = 0;

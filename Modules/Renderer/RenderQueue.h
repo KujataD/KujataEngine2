@@ -14,18 +14,7 @@ struct DrawRequest {
 	TextureHandle texture;
 	Matrix4x4 world;
 	Vector4 tint;
-};
-
-/// <summary>
-/// スプライトの依頼を預かるための入れ物。
-/// </summary>
-struct SpriteRequest {
-	MeshHandle quad;
-	TextureHandle texture;
-	Matrix4x4 world;
-	Vector4 color;
-	Matrix4x4 uvTransform;
-	int sortingOrder;
+	bool isUnlit;
 };
 
 /// <summary>
@@ -35,15 +24,15 @@ class RenderQueue : public IRenderQueue {
 public:
 	void SetCamera(const CameraData& camera) override;
 	void SetDirectionalLight(const DirectionalLightData& light) override;
-	void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint) override;
-	void SubmitSprite(MeshHandle quad, TextureHandle texture, const Matrix4x4& world, const Vector4& color, const Matrix4x4& uvTransform, int sortingOrder) override;
+	void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit) override;
+	void SubmitSprite(const SpriteData& sprite) override;
 
 	bool HasCamera() const;
 	const CameraData& GetCamera() const;
 	bool HasDirectionalLight() const;
 	const DirectionalLightData& GetDirectionalLight() const;
 	const std::vector<DrawRequest>& GetDrawRequests() const;
-	const std::vector<SpriteRequest>& GetSpriteRequests() const;
+	const std::vector<SpriteData>& GetSprites() const;
 
 	/// <summary>
 	/// 次のフレームのために預かった依頼を空にする。
@@ -56,7 +45,7 @@ private:
 	DirectionalLightData directionalLight_ = {};
 	bool hasDirectionalLight_ = false;
 	std::vector<DrawRequest> drawRequests_;
-	std::vector<SpriteRequest> spriteRequests_;
+	std::vector<SpriteData> sprites_;
 };
 
 } // namespace KujataEngine

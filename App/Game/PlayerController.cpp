@@ -3,13 +3,16 @@
 #include "Core/Math/Matrix4x4.h"
 #include "SceneGraph/GameObject.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace KujataEngine;
 
-PlayerController::PlayerController(Camera* camera, Weapon* weapon) {
+PlayerController::PlayerController(Camera* camera, Weapon* weapon, AimSpread* spread, Recoil* recoil) {
 	camera_ = camera;
 	weapon_ = weapon;
+	spread_ = spread;
+	recoil_ = recoil;
 }
 
 void PlayerController::RegisterActions(IInputActions* inputActions) {
@@ -19,9 +22,21 @@ void PlayerController::RegisterActions(IInputActions* inputActions) {
 	inputActions->BindPadStick(kMoveAction, PadStick::Left);
 
 	inputActions->AddButton(kFireAction);
-	inputActions->BindKey(kFireAction, Key::Space);
-	inputActions->BindPadButton(kFireAction, PadButton::A);
+	//inputActions->BindKey(kFireAction, Key::Space);
+	//inputActions->BindPadButton(kFireAction, PadButton::A);
 	inputActions->BindMouseButton(kFireAction, MouseButton::Left);
+
+	inputActions->AddButton(kAimAction);
+	inputActions->BindMouseButton(kAimAction, MouseButton::Right);
+	//inputActions->BindPadButton(kAimAction, PadButton::LeftTrigger);
+
+	inputActions->AddButton(kReloadAction);
+	inputActions->BindKey(kReloadAction, Key::R);
+	//inputActions->BindPadButton(kReloadAction, PadButton::X);
+
+	inputActions->AddButton(kSprintAction);
+	inputActions->BindKey(kSprintAction, Key::Shift);
+	//inputActions->BindPadButton(kSprintAction, PadButton::LeftThumb);
 }
 
 void PlayerController::Start() {
@@ -44,28 +59,66 @@ void PlayerController::Update() {
 
 	// 2軸の上を奥にして、床の上を動く。
 	const Vector2 move = inputActions_->GetAxis2D(kMoveAction);
-	const float distance = moveSpeed * time_->GetDeltaTime();
+	const float moveRatio = Length(Vector3{move.x, 0.0f, move.y});
+	isAiming_ = inputActions_->IsHeld(kAimAction);
+	spread_->SetAiming(isAiming_);
+	isSprinting_ = inputActions_->IsHeld(kSprintAction) && !isAiming_ && moveRatio > 0.0f;
+
+	float speed = moveSpeed;
+	if (isAiming_) {
+		speed *= aimingSpeedScale;
+	} else if (isSprinting_) {
+		speed *= sprintSpeedScale;
+	}
+	const float distance = speed * time_->GetDeltaTime();
 	transform.translation_.x += move.x * distance;
 	transform.translation_.z += move.y * distance;
 
+	if (inputActions_->IsPressed(kReloadAction)) {
+		weapon_->StartReload();
+	}
+
 	// 最小化中は狙えないので何もしない。
-	Vector3 aimPoint;
-	if (!PickHorizontalPlane(inputActions_->GetMousePosition(), transform.translation_.y, &aimPoint)) {
+	const Vector2 mousePosition = inputActions_->GetMousePosition();
+	if (!PickHorizontalPlane(mousePosition, transform.translation_.y, &aimPoint_)) {
 		return;
 	}
 
-	// 自機からマウスへの水平な向きで、見た目と弾の両方に使う。
-	Vector3 toAim = aimPoint - transform.translation_;
+	// 前のフレームで戻したマウスはこのフレームの点に入ったので、同じ分を跳ねから引いて照準を止めておく。
+	recoil_->ShiftKick(pendingKickShift_);
+	pendingKickShift_ = {};
+
+	const bool isFiring = recoil_->IsFiring();
+	if (wasFiring_ && !isFiring) {
+		ReturnPulledMouse(mousePosition);
+	}
+	wasFiring_ = isFiring;
+
+	// 反動でずれた照準の点で、見た目の向きと、散らばりの円の中心に使う。
+	const Vector3 kickedAimPoint = recoil_->Apply(aimPoint_);
+	Vector3 toAim = kickedAimPoint - transform.translation_;
 	toAim.y = 0.0f;
 	if (Length(toAim) < kMinAimDistance) {
 		return;
 	}
-	const Vector3 aimDirection = Normalize(toAim);
-	FaceTowards(aimDirection);
+	FaceTowards(Normalize(toAim));
 
-	// 押している間は、Weaponの間隔ごとに撃ち続ける。
-	if (inputActions_->IsHeld(kFireAction)) {
-		weapon_->TryFire(aimDirection);
+	// 押している間は、Weaponの間隔ごとに、散らばりの円の中の1点を通るように撃ち続ける。
+	if (!isSprinting_ && inputActions_->IsHeld(kFireAction)) {
+		Vector3 toTarget = spread_->PickPoint(kickedAimPoint, GetSpreadRadius()) - transform.translation_;
+		toTarget.y = 0.0f;
+		if (Length(toTarget) < kMinAimDistance) {
+			toTarget = toAim;
+		}
+		const Vector3 fireDirection = Normalize(toTarget);
+		if (weapon_->TryFire(fireDirection)) {
+			if (!recoil_->IsFiring()) {
+				burstStartMousePosition_ = mousePosition;
+			}
+			recoil_->AddShot(fireDirection, isAiming_);
+			spread_->AddShot();
+			wasFiring_ = true;
+		}
 	}
 }
 
@@ -75,7 +128,37 @@ void PlayerController::FaceTowards(const Vector3& direction) {
 }
 
 
-bool PlayerController::PickHorizontalPlane(const Vector2& screenPosition, float planeY, Vector3* hitPosition) {
+void PlayerController::ReturnPulledMouse(const Vector2& mousePosition) {
+	const Vector3 kick = recoil_->GetKickOffset();
+	Matrix4x4 worldToScreen;
+	if (Length(kick) < kMinAimDistance || !MakeWorldToScreen(&worldToScreen)) {
+		return;
+	}
+
+	// 跳ねの向きと長さを画面のピクセルで求め、マウスの動きと比べられるようにする。
+	const Vector3 kickStart = Transform(aimPoint_, worldToScreen);
+	const Vector3 kickEnd = Transform(aimPoint_ + kick, worldToScreen);
+	const Vector2 kickOnScreen = {kickEnd.x - kickStart.x, kickEnd.y - kickStart.y};
+	const float kickOnScreenLength = Vector2::Length(kickOnScreen);
+	if (kickOnScreenLength < 1.0f) {
+		return;
+	}
+
+	// 跳ねと逆へ引いた分だけを、跳ねの長さを上限に戻し、横へ追いかけた動きは残す。
+	const float pulledLength = Vector2::Dot(burstStartMousePosition_ - mousePosition, kickOnScreen) / kickOnScreenLength;
+	const float returnRatio = std::clamp(pulledLength, 0.0f, kickOnScreenLength) / kickOnScreenLength;
+	if (returnRatio <= 0.0f) {
+		return;
+	}
+
+	const float x = mousePosition.x + kickOnScreen.x * returnRatio;
+	const float y = mousePosition.y + kickOnScreen.y * returnRatio;
+	if (window_->SetCursorPosition(static_cast<int>(std::round(x)), static_cast<int>(std::round(y)))) {
+		pendingKickShift_ = kick * returnRatio;
+	}
+}
+
+bool PlayerController::MakeWorldToScreen(Matrix4x4* worldToScreen) {
 	// マウスの位置はウィンドウのピクセルなので、ウィンドウの大きさを使う。
 	const float width = static_cast<float>(window_->GetClientWidth());
 	const float height = static_cast<float>(window_->GetClientHeight());
@@ -87,9 +170,18 @@ bool PlayerController::PickHorizontalPlane(const Vector2& screenPosition, float 
 	const Matrix4x4 view = Inverse(camera_->GetOwner()->GetTransform().matWorld_);
 	const Matrix4x4 projection = MakePerspectiveFovMatrix(camera_->fovYRadians, width / height, camera_->nearZ, camera_->farZ);
 	const Matrix4x4 viewport = MakeViewportMatrix(0.0f, 0.0f, width, height, 0.0f, 1.0f);
+	*worldToScreen = view * projection * viewport;
+	return true;
+}
+
+bool PlayerController::PickHorizontalPlane(const Vector2& screenPosition, float planeY, Vector3* hitPosition) {
+	Matrix4x4 worldToScreen;
+	if (!MakeWorldToScreen(&worldToScreen)) {
+		return false;
+	}
 
 	// 描画と同じ行列の逆で、画面の点を世界へ戻す。
-	const Matrix4x4 screenToWorld = Inverse(view * projection * viewport);
+	const Matrix4x4 screenToWorld = Inverse(worldToScreen);
 
 	// 深さ0が写す範囲の手前の面に、1が奥の面に当たる。
 	const Vector3 nearPoint = Transform({screenPosition.x, screenPosition.y, 0.0f}, screenToWorld);

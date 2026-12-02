@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "AssetLibrary.h"
+#include "AssimpMeshLoader.h"
 #include "Core/IModule.h"
 #include "MediaFoundationSoundLoader.h"
 #include "ObjMeshLoader.h"
@@ -21,6 +22,7 @@ public:
 private:
 	AssetLibrary library_;
 	ObjMeshLoader objMeshLoader_;
+	AssimpMeshLoader assimpMeshLoader_;
 	WicTextureLoader wicTextureLoader_;
 	WavSoundLoader wavSoundLoader_;
 	MediaFoundationSoundLoader mediaFoundationSoundLoader_;

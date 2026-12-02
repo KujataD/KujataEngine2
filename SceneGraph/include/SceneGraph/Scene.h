@@ -4,6 +4,7 @@
 #include "SceneGraph/GameObject.h"
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace KujataEngine {
@@ -16,11 +17,6 @@ const char* const kSceneServiceName = "Scene";
 /// </summary>
 class Scene {
 public:
-	/// <summary>
-	/// 持っているGameObjectを、OnDestroyを呼ばずにすべてdeleteする。
-	/// </summary>
-	~Scene();
-
 	/// <summary>
 	/// GameObjectを作って返し、消す責任はSceneが持つ。
 	/// </summary>
@@ -46,7 +42,10 @@ public:
 	/// </summary>
 	void UpdateWorldTransforms();
 
-	const std::vector<GameObject*>& GetGameObjects() const { return gameObjects_; }
+	/// <summary>
+	/// 持っているGameObjectの一覧を返す。Sceneが消えるときは、OnDestroyを呼ばずにすべて消える。
+	/// </summary>
+	const std::vector<std::unique_ptr<GameObject>>& GetGameObjects() const { return gameObjects_; }
 
 	/// <summary>
 	/// Componentがサービスを受け取るための登録簿を覚える。
@@ -56,7 +55,7 @@ public:
 
 private:
 	ServiceRegistry* services_ = nullptr;
-	std::vector<GameObject*> gameObjects_;
+	std::vector<std::unique_ptr<GameObject>> gameObjects_;
 	std::vector<std::function<void(GameObject*)>> destroyListeners_;
 };
 

@@ -54,7 +54,7 @@ void SceneRunner::ApplySceneChange() {
 	hasNextScene_ = false;
 
 	// 物理などの後始末とOnDestroyが走るように、印を付けてから消す。
-	for (GameObject* gameObject : scene_.GetGameObjects()) {
+	for (const std::unique_ptr<GameObject>& gameObject : scene_.GetGameObjects()) {
 		gameObject->Destroy();
 	}
 	scene_.FlushDestroyed();

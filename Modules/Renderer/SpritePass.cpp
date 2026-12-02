@@ -4,6 +4,7 @@
 #include "Core/Math/Matrix4x4.h"
 #include "GraphicsKit/RootSignature.h"
 #include "Interface/AssetData.h"
+#include "SpriteLayout.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -15,7 +16,7 @@ namespace KujataEngine {
 
 // Sprite.VS.hlslのTransformDataと並びを合わせる。
 struct SpriteTransformData {
-	Matrix4x4 worldViewProjection;
+	Matrix4x4 spriteToClip;
 };
 static_assert(sizeof(SpriteTransformData) == 64, "SpriteTransformDataの大きさが変わったらSprite.VS.hlslも直す。");
 
@@ -50,6 +51,7 @@ void SpritePass::Initialize(IGpu* gpu, IRenderPasses* renderPasses, const std::f
 	CreatePipelineState(gpu, vertexShader.Get(), pixelShader.Get());
 	transformBuffer_.Initialize(device, sizeof(SpriteTransformData), kMaxDrawCount);
 	materialBuffer_.Initialize(device, sizeof(SpriteMaterialData), kMaxDrawCount);
+	CreateQuad(device);
 	isReady_ = true;
 }
 
@@ -59,11 +61,11 @@ void SpritePass::Execute(const RenderContext& context) {
 	}
 
 	// 深度を書かないので、前後は描く順で決まる。同じ番号は頼んだ順を保つ。
-	std::vector<SpriteRequest> sprites = renderQueue_->GetSpriteRequests();
+	std::vector<SpriteData> sprites = renderQueue_->GetSprites();
 	if (sprites.empty()) {
 		return;
 	}
-	std::stable_sort(sprites.begin(), sprites.end(), [](const SpriteRequest& a, const SpriteRequest& b) {
+	std::stable_sort(sprites.begin(), sprites.end(), [](const SpriteData& a, const SpriteData& b) {
 		return a.sortingOrder < b.sortingOrder;
 	});
 
@@ -79,6 +81,12 @@ void SpritePass::Execute(const RenderContext& context) {
 	list->SetGraphicsRootSignature(rootSignature_.Get());
 	shaderResourceHeap_->Bind(list);
 	list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	quadVertexBuffer_.Bind(list);
+	quadIndexBuffer_.Bind(list);
+
+	// 画面のピクセルを、左上が(-1,1)の描く範囲へ写す。
+	const Vector2 screenSize = {context.targetWidth, context.targetHeight};
+	const Matrix4x4 screenToClip = MakeOrthographicMatrix(0.0f, 0.0f, context.targetWidth, context.targetHeight, 0.0f, 1.0f);
 
 	// スプライトの数はゲームしだいで増えるので、止めずに上限までだけを描く。
 	if (sprites.size() > kMaxDrawCount && !hasWarnedTooManyDraws_) {
@@ -87,25 +95,22 @@ void SpritePass::Execute(const RenderContext& context) {
 	}
 
 	for (UINT drawIndex = 0; drawIndex < sprites.size() && drawIndex < kMaxDrawCount; drawIndex++) {
-		const SpriteRequest& request = sprites[drawIndex];
+		const SpriteData& sprite = sprites[drawIndex];
 
 		SpriteTransformData transformData = {};
-		transformData.worldViewProjection = request.world * context.viewProjection;
+		transformData.spriteToClip = MakeSpriteMatrix(sprite, screenSize) * screenToClip;
 		transformBuffer_.Write(drawIndex, &transformData);
 		transformBuffer_.Bind(list, kTransformRootParameterIndex, drawIndex);
 
 		SpriteMaterialData materialData = {};
-		materialData.color = request.color;
-		materialData.uvTransform = request.uvTransform;
+		materialData.color = sprite.color;
+		materialData.uvTransform = sprite.uvTransform;
 		materialBuffer_.Write(drawIndex, &materialData);
 		materialBuffer_.Bind(list, kMaterialRootParameterIndex, drawIndex);
 
-		GpuMesh& mesh = gpuAssets_->GetMesh(request.quad);
-		mesh.vertexBuffer.Bind(list);
-		mesh.indexBuffer.Bind(list);
-		gpuAssets_->GetTexture(request.texture).Bind(list, kTextureRootParameterIndex);
+		gpuAssets_->GetTexture(sprite.texture).Bind(list, kTextureRootParameterIndex);
 
-		list->DrawIndexedInstanced(mesh.indexBuffer.GetIndexCount(), 1, 0, 0, 0);
+		list->DrawIndexedInstanced(quadIndexBuffer_.GetIndexCount(), 1, 0, 0, 0);
 	}
 }
 
@@ -167,7 +172,7 @@ void SpritePass::CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob
 	blend.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 	description.SampleMask = UINT32_MAX;
 
-	// 裏返しても見えるように、両面を描く。
+	// 回転や反転で裏返しても見えるように、両面を描く。
 	description.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
 	description.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
 	description.RasterizerState.DepthClipEnable = TRUE;
@@ -175,15 +180,28 @@ void SpritePass::CreatePipelineState(IGpu* gpu, IDxcBlob* vertexShader, IDxcBlob
 	description.NumRenderTargets = 1;
 	description.RTVFormats[0] = gpu->GetRenderTargetFormat();
 
-	// 不透明な物には隠れるが、スプライトどうしは深度で争わないように、比べるだけで書かない。
-	description.DepthStencilState.DepthEnable = TRUE;
+	// 世界の物に隠れずに、いつも一番手前に出すので、深度は比べも書きもしない。
+	description.DepthStencilState.DepthEnable = FALSE;
 	description.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-	description.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 	description.DSVFormat = gpu->GetDepthFormat();
 	description.SampleDesc.Count = 1;
 
 	const HRESULT result = gpu->GetDevice()->CreateGraphicsPipelineState(&description, IID_PPV_ARGS(&pipelineState_));
 	KUJATA_ASSERT(SUCCEEDED(result));
+}
+
+void SpritePass::CreateQuad(ID3D12Device* device) {
+	// 画面と同じくYが下向きなので、vの0を上に置く。
+	const Vector3 normal = {0.0f, 0.0f, -1.0f};
+	const MeshVertex vertices[4] = {
+	    {{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f}, normal},
+	    {{1.0f, 0.0f, 0.0f}, {1.0f, 0.0f}, normal},
+	    {{0.0f, 1.0f, 0.0f}, {0.0f, 1.0f}, normal},
+	    {{1.0f, 1.0f, 0.0f}, {1.0f, 1.0f}, normal},
+	};
+	const uint32_t indices[6] = {0, 1, 2, 2, 1, 3};
+	quadVertexBuffer_.Initialize(device, vertices, sizeof(MeshVertex), 4);
+	quadIndexBuffer_.Initialize(device, indices, 6);
 }
 
 } // namespace KujataEngine
