@@ -41,6 +41,7 @@ public:
 
 	uint32_t GetMeshCount() override;
 	const MeshData& GetMeshData(MeshHandle handle) override;
+	const SkeletonData& GetSkeletonData(SkeletonHandle handle) override;
 	uint32_t GetTextureCount() override;
 	const ImageData& GetImageData(TextureHandle handle) override;
 
@@ -54,6 +55,7 @@ private:
 	// ハンドルの番号がそのまま配列の番号になる。
 	std::vector<MeshData> meshes_;
 	std::vector<ImageData> images_;
+	std::vector<SkeletonData> skeletons_;
 
 	std::map<std::wstring, IMeshFileLoader*> meshLoaders_;
 	std::map<std::wstring, ITextureFileLoader*> textureLoaders_;

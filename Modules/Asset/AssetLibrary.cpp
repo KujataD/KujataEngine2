@@ -46,6 +46,9 @@ void AssetLibrary::Initialize(const std::filesystem::path& dataDirectory) {
 	images_.push_back(CreateOnePixelImage(255, 0, 255));
 
 	images_.push_back(CreateOnePixelImage(255, 255, 255));
+
+	// 0番は、骨のないモデルが指す空の骨組み。
+	skeletons_.push_back(SkeletonData());
 }
 
 void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader* loader) {
@@ -120,6 +123,13 @@ const MeshData& AssetLibrary::GetMeshData(MeshHandle handle) {
 	return meshes_[handle.id];
 }
 
+const SkeletonData& AssetLibrary::GetSkeletonData(SkeletonHandle handle) {
+	if (handle.id >= skeletons_.size()) {
+		return skeletons_[0];
+	}
+	return skeletons_[handle.id];
+}
+
 uint32_t AssetLibrary::GetTextureCount() {
 	return static_cast<uint32_t>(images_.size());
 }
@@ -146,6 +156,10 @@ ModelHandles AssetLibrary::ReadModelFile(const std::filesystem::path& filePath) 
 
 	ModelHandles handles;
 	handles.mesh = AddMesh(loaded.mesh);
+	if (!loaded.skeleton.bones.empty()) {
+		handles.skeleton.id = static_cast<uint32_t>(skeletons_.size());
+		skeletons_.push_back(std::move(loaded.skeleton));
+	}
 
 	// 画像の指定がないのは失敗ではないので、ピンクではなく白で描く。
 	if (loaded.texturePath.empty()) {

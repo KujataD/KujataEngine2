@@ -1,9 +1,11 @@
 ﻿#pragma once
 
+#include "Core/Math/Matrix4x4.h"
 #include "Core/Math/Vector2.h"
 #include "Core/Math/Vector3.h"
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace KujataEngine {
@@ -17,12 +19,49 @@ struct MeshVertex {
 	Vector3 normal;
 };
 
+// 頂点1個が従える骨の数の上限。
+const int kMaxBonesPerVertex = 4;
+
+/// <summary>
+/// 頂点1個が従う骨の番号と、それぞれにどれだけ従うかの重み。重みは合わせて1で、使わない分は0。
+/// </summary>
+struct VertexSkin {
+	uint32_t boneIndices[kMaxBonesPerVertex] = {};
+	float weights[kMaxBonesPerVertex] = {};
+};
+
 /// <summary>
 /// 形を表すデータで、GPUには依存しない。
 /// </summary>
 struct MeshData {
 	std::vector<MeshVertex> vertices;
 	std::vector<uint32_t> indices;
+
+	// 骨で動かすメッシュだけが持ち、verticesと同じ並びで同じ数。骨がなければ空。
+	std::vector<VertexSkin> skins;
+};
+
+/// <summary>
+/// 骨1本分のデータ。
+/// </summary>
+struct Bone {
+	std::string name;
+
+	// 親の骨の番号で、親がなければ-1。親は必ず自分より前の番号にある。
+	int32_t parentIndex = -1;
+
+	// 読み込んだときの姿勢での、親から見た位置と向きと大きさ。
+	Matrix4x4 localTransform = MakeIdentity();
+
+	// 読み込んだときの姿勢で、モデルの空間の点を、この骨から見た点に直す行列。
+	Matrix4x4 inverseBindMatrix = MakeIdentity();
+};
+
+/// <summary>
+/// モデルの骨の親子で、番号の順に親から子へ並ぶ。
+/// </summary>
+struct SkeletonData {
+	std::vector<Bone> bones;
 };
 
 /// <summary>

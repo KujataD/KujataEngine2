@@ -19,11 +19,19 @@ struct TextureHandle {
 };
 
 /// <summary>
-/// モデルを描くのに必要なメッシュと画像の組。
+/// 読み込んだ骨の親子を指す番号で、0番は骨が1本もないことを表す。
+/// </summary>
+struct SkeletonHandle {
+	uint32_t id = 0;
+};
+
+/// <summary>
+/// モデルを描くのに必要なメッシュと画像と骨の組。
 /// </summary>
 struct ModelHandles {
 	MeshHandle mesh;
 	TextureHandle texture;
+	SkeletonHandle skeleton;
 };
 
 } // namespace KujataEngine
