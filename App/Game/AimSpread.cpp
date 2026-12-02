@@ -1,11 +1,37 @@
 #include "AimSpread.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
 using namespace KujataEngine;
 
-AimSpread::AimSpread() : random_(std::random_device{}()) {
+AimSpread::AimSpread(ITime* time) : random_(std::random_device{}()) {
+	time_ = time;
+}
+
+void AimSpread::Update() {
+	const float deltaTime = time_->GetDeltaTime();
+	const float targetRadius = isAiming_ ? aimingRadius : hipRadius;
+
+	// 置いた最初のフレームは、寄せずにそのままの大きさから始める。
+	if (!hasBaseRadius_) {
+		baseRadius_ = targetRadius;
+		hasBaseRadius_ = true;
+	}
+
+	// フレームの長さによらず同じ速さで寄るように、指数で近づける。
+	baseRadius_ = targetRadius + (baseRadius_ - targetRadius) * std::exp(-aimSharpness * deltaTime);
+
+	secondsSinceShot_ += deltaTime;
+	if (secondsSinceShot_ >= bloomRecoverDelay) {
+		bloomRadius_ = std::max(0.0f, bloomRadius_ - bloomRecoverPerSecond * deltaTime);
+	}
+}
+
+void AimSpread::AddShot() {
+	bloomRadius_ = std::min(bloomRadius_ + bloomPerShot, maxBloom);
+	secondsSinceShot_ = 0.0f;
 }
 
 Vector3 AimSpread::PickPoint(const Vector3& center, float radius) {

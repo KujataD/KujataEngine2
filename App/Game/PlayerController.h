@@ -41,7 +41,7 @@ public:
 	/// <summary>
 	/// 今の散らばりの円の半径を返す。
 	/// </summary>
-	float GetSpreadRadius() const { return spread_->GetRadius(isAiming_); }
+	float GetSpreadRadius() const { return spread_->GetRadius(); }
 
 	// 1秒に進む距離。
 	float moveSpeed = 3.0f;

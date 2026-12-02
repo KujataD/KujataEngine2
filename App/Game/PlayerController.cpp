@@ -60,6 +60,7 @@ void PlayerController::Update() {
 	const Vector2 move = inputActions_->GetAxis2D(kMoveAction);
 	const float moveRatio = Length(Vector3{move.x, 0.0f, move.y});
 	isAiming_ = inputActions_->IsHeld(kAimAction);
+	spread_->SetAiming(isAiming_);
 	isSprinting_ = inputActions_->IsHeld(kSprintAction) && !isAiming_ && moveRatio > 0.0f;
 
 	float speed = moveSpeed;
@@ -114,6 +115,7 @@ void PlayerController::Update() {
 				burstStartMousePosition_ = mousePosition;
 			}
 			recoil_->AddShot(fireDirection, isAiming_);
+			spread_->AddShot();
 			wasFiring_ = true;
 		}
 	}
