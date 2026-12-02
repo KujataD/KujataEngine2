@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- assimpでモデルを読むプロジェクトが、Module.propsの後に読み込む。ライブラリの作り方はassimp\BUILD.mdにある。 -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- 静的ライブラリの設定は使う側のexeへ伝わらないので、読み込んだプロジェクトの.libにassimpとzlibを含める。 -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <Lib>
+      <AdditionalLibraryDirectories>$(MSBuildThisFileDirectory)assimp\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>assimp-vc145-mtd.lib;zlibstaticd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'!='Debug'">
+    <Lib>
+      <AdditionalLibraryDirectories>$(MSBuildThisFileDirectory)assimp\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>assimp-vc145-mt.lib;zlibstatic.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Lib>
+  </ItemDefinitionGroup>
+</Project>
