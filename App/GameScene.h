@@ -86,14 +86,14 @@ private:
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
 
 	// 自機のモデル。
-	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/OBJ format/character-male-a.obj";
+	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/FBX format/character-male-a.fbx";
 
 	// 敵のモデルの数と、敵ごとに順に使うモデル。
 	static constexpr int kEnemyCount = 3;
 	static constexpr const char* kEnemyModelPaths[kEnemyCount] = {
-	    "Kenney/mini-characters/Models/OBJ format/character-male-b.obj",
-	    "Kenney/mini-characters/Models/OBJ format/character-male-d.obj",
-	    "Kenney/mini-characters/Models/OBJ format/character-female-c.obj",
+	    "Kenney/mini-characters/Models/FBX format/character-male-b.fbx",
+	    "Kenney/mini-characters/Models/FBX format/character-male-d.fbx",
+	    "Kenney/mini-characters/Models/FBX format/character-female-c.fbx",
 	};
 
 	// 敵を置く位置と、敵ごとに別の揺れ方にするノイズの種。
