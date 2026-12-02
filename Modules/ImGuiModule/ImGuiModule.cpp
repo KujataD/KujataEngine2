@@ -78,6 +78,10 @@ void ImGuiModule::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 
 	// マウスやキーのメッセージを、窓より先にimguiへ渡す。
 	window->AddMessageHandler([](void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam) {
+		// imguiは答えるといつも矢印に戻すので、imguiの窓の上でないときは、カーソルの見た目を窓に任せる。
+		if (message == WM_SETCURSOR && !ImGui::GetIO().WantCaptureMouse) {
+			return false;
+		}
 		return ImGui_ImplWin32_WndProcHandler(static_cast<HWND>(windowHandle), message, static_cast<WPARAM>(wparam), static_cast<LPARAM>(lparam)) != 0;
 	});
 

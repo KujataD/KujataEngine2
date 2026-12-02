@@ -23,6 +23,10 @@ public:
 	int GetClientWidth() override;
 	int GetClientHeight() override;
 	void AddMessageHandler(std::function<bool(void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam)> handler) override;
+	void SetCursorVisible(bool isVisible) override;
+	bool SetCursorPosition(int x, int y) override;
+
+	bool IsCursorVisible() const { return isCursorVisible_; }
 
 	/// <summary>
 	/// 登録された処理へ順にメッセージを渡し、どれかがtrueを返したらtrueを返す。
@@ -39,6 +43,9 @@ private:
 	// Windows.hをこのヘッダーに持ち込まないように、HWNDをvoid*で持つ。
 	void* handle_ = nullptr;
 	FrameLoop* frameLoop_ = nullptr;
+
+	// 描画できる領域の上で、マウスカーソルを出すときはtrue。
+	bool isCursorVisible_ = true;
 
 	// 窓より先にメッセージを受け取る処理の一覧。
 	std::vector<std::function<bool(void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam)>> messageHandlers_;
