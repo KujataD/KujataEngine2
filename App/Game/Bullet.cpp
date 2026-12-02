@@ -60,12 +60,14 @@ void Bullet::SubmitTracer() {
 		const Vector3 start = head + backward * startRatio;
 		const Vector3 end = head + backward * endRatio;
 
-		Vector4 coreColor = tracerColor;
-		coreColor.w *= 1.0f - startRatio;
-		Vector4 glowColor = coreColor;
-		glowColor.w *= tracerGlowRatio;
+		const float fade = 1.0f - startRatio;
+		const Vector4 color = {
+		    tracerColor.x + (1.0f - tracerColor.x) * tracerWhiteRatio,
+		    tracerColor.y + (1.0f - tracerColor.y) * tracerWhiteRatio,
+		    tracerColor.z + (1.0f - tracerColor.z) * tracerWhiteRatio,
+		    tracerColor.w * fade,
+		};
 
-		lineRenderer_->SubmitThickLine(start, end, glowColor, tracerGlowWidth, LineWidthUnit::World, true, LineBlend::Screen);
-		lineRenderer_->SubmitThickLine(start, end, coreColor, tracerCoreWidth, LineWidthUnit::World, true, LineBlend::Screen);
+		lineRenderer_->SubmitThickLine(start, end, color, tracerWidth, LineWidthUnit::World, true, LineBlend::Screen);
 	}
 }

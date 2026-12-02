@@ -59,8 +59,10 @@ bool Weapon::TryFire(const Vector3& direction) {
 	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + muzzleOffset;
 	bullet->GetTransform().scale_ = {bulletScale, bulletScale, bulletScale};
 
+	// 光る弾なので、影の面が暗くならないように、光の計算をしない。
 	MeshRenderer* renderer = bullet->AddComponent<MeshRenderer>(bulletMesh_, bulletTexture_);
 	renderer->tint = bulletTint;
+	renderer->isUnlit = true;
 
 	// 重なりだけを知りたいので、トリガーにする。
 	SphereColliderComponent* collider = bullet->AddComponent<SphereColliderComponent>();
@@ -70,6 +72,7 @@ bool Weapon::TryFire(const Vector3& direction) {
 	Bullet* bulletComponent = bullet->AddComponent<Bullet>(time_, lineRenderer_, direction * bulletSpeed);
 	bulletComponent->damage = bulletDamage;
 	bulletComponent->tracerColor = bulletTint;
+	bulletComponent->tracerWidth = bulletScale * tracerWidthRatio;
 	bulletComponent->hitCounter = hitCount_;
 	return true;
 }

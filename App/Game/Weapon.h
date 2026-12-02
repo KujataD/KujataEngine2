@@ -61,10 +61,13 @@ public:
 	int bulletDamage = 4;
 
 	// 弾の大きさで、当たり判定にも掛かる。
-	float bulletScale = 0.2f;
+	float bulletScale = 0.1f;
 
 	// 弾と、弾が引く光の筋の色。
 	KujataEngine::Vector4 bulletTint = {1.0f, 0.35f, 0.1f, 1.0f};
+
+	// 光の筋の太さで、弾の大きさに掛ける割合。弾からはみ出さないように1以下にする。
+	float tracerWidthRatio = 0.8f;
 
 	// 持ち主の中心から、弾を出す位置までの距離。
 	float muzzleDistance = 0.4f;

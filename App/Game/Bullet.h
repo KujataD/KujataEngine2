@@ -28,15 +28,14 @@ public:
 	// 光の筋の長さを決める秒数で、この間に進む距離だけ後ろへ伸ばす。
 	float tracerSeconds = 0.06f;
 
-	// 光の筋の芯の太さと、そのまわりの薄い光の太さ。
-	float tracerCoreWidth = 0.05f;
-	float tracerGlowWidth = 0.18f;
+	// 光の筋の太さ。Weaponが撃つときに、弾の大きさから決めて上書きする。
+	float tracerWidth = 0.16f;
 
-	// 光の筋の色で、尾へ向かって薄くなる。
-	KujataEngine::Vector4 tracerColor = {1.0f, 0.7f, 0.2f, 1.0f};
+	// 光の筋の色で、尾へ向かって薄くなる。Weaponが撃つときに、bulletTintで上書きする。
+	KujataEngine::Vector4 tracerColor = {1.0f, 0.9f, 0.8f, 1.0f};
 
-	// 薄い光の明るさで、芯の明るさに掛ける割合。
-	float tracerGlowRatio = 0.35f;
+	// 光の筋の色を白へ寄せる割合で、白く飛んで光って見えるようにする。
+	float tracerWhiteRatio = 1.0f;
 
 	// 当たったら1足す数で、撃った側が持つ。撃った側が先に消えても数えられるように、共有で持つ。
 	std::shared_ptr<int> hitCounter;
