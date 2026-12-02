@@ -16,6 +16,7 @@ struct VertexOutput {
 	float2 texcoord : TEXCOORD;
 	float3 normal : NORMAL;
 	float4 tint : COLOR;
+	nointerpolation float unlit : UNLIT;
 };
 
 float4 main(VertexOutput input) : SV_TARGET {
@@ -28,5 +29,8 @@ float4 main(VertexOutput input) : SV_TARGET {
 	float lambert = saturate(dot(normal, -gLightDirection));
 
 	float3 lighting = gAmbientColor + gLightColor * gLightIntensity * lambert;
+
+	// 光の計算をしない物は、明るさを1にして色をそのまま出す。
+	lighting = lerp(lighting, float3(1.0f, 1.0f, 1.0f), input.unlit);
 	return float4(textureColor.rgb * lighting, textureColor.a);
 }

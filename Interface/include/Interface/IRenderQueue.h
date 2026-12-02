@@ -74,9 +74,9 @@ public:
 	virtual void SetDirectionalLight(const DirectionalLightData& light) = 0;
 
 	/// <summary>
-	/// メッシュを描くように頼む。tintは画像の色に掛ける。
+	/// メッシュを描くように頼む。tintは画像の色に掛ける。isUnlitがtrueなら、光の計算をせずに色をそのまま出す。
 	/// </summary>
-	virtual void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint) = 0;
+	virtual void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit) = 0;
 
 	/// <summary>
 	/// 画面に貼る2Dの画像を描くように頼む。

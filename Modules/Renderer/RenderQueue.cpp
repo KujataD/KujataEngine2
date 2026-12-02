@@ -12,12 +12,13 @@ void RenderQueue::SetDirectionalLight(const DirectionalLightData& light) {
 	hasDirectionalLight_ = true;
 }
 
-void RenderQueue::Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint) {
+void RenderQueue::Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit) {
 	DrawRequest request;
 	request.mesh = mesh;
 	request.texture = texture;
 	request.world = world;
 	request.tint = tint;
+	request.isUnlit = isUnlit;
 	drawRequests_.push_back(request);
 }
 

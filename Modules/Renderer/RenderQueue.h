@@ -14,6 +14,7 @@ struct DrawRequest {
 	TextureHandle texture;
 	Matrix4x4 world;
 	Vector4 tint;
+	bool isUnlit;
 };
 
 /// <summary>
@@ -23,7 +24,7 @@ class RenderQueue : public IRenderQueue {
 public:
 	void SetCamera(const CameraData& camera) override;
 	void SetDirectionalLight(const DirectionalLightData& light) override;
-	void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint) override;
+	void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit) override;
 	void SubmitSprite(const SpriteData& sprite) override;
 
 	bool HasCamera() const;
