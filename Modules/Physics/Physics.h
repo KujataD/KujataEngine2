@@ -2,18 +2,22 @@
 
 #include "SceneGraph/Scene.h"
 #include "Core/IModule.h"
+#include "Interface/IPhysicsQuery.h"
 #include "Interface/ITime.h"
 #include "SceneCollisionSystem.h"
 
 namespace KujataEngine {
 
 /// <summary>
-/// Sceneの剛体を動かして、衝突の検出と通知をするモジュール。
+/// Sceneの剛体を動かして、衝突の検出と通知をし、当たり判定への問い合わせに答えるモジュール。
 /// </summary>
-class Physics : public IModule {
+class Physics : public IModule, public IPhysicsQuery {
 public:
+	std::vector<std::string> GetProvidedServices() override;
 	std::vector<std::string> GetRequiredServices() override;
 	void Startup(ServiceRegistry& services, FrameLoop& frameLoop) override;
+
+	bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, uint32_t layerMask, RaycastHit* hit) override;
 
 private:
 	/// <summary>
