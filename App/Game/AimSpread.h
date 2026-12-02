@@ -44,8 +44,8 @@ public:
 	float aimSharpness = 10.0f;
 
 	// 1発ごとに広がる半径と、広がりの上限。
-	float bloomPerShot = 0.12f;
-	float maxBloom = 1.6f;
+	float bloomPerShot = 0.24f;
+	float maxBloom = 3.0f;
 
 	// 最後に撃ってから、広がりが戻り始めるまでの秒数。
 	float bloomRecoverDelay = 0.1f;

@@ -56,10 +56,10 @@ public:
 	float kickForwardJitter = 0.08f;
 
 	// 1発ごとに照準を横へ揺らす距離の最大で、左右どちらへどれだけかは毎回ばらばらに決める。
-	float kickSideJitter = 0.1f;
+	float kickSideJitter = 0.5f;
 
 	// 構えている間に、1発ごとの跳ねへ掛ける割合。
-	float aimingKickScale = 0.8f;
+	float aimingKickScale = 0.5f;
 
 	// 跳ねでずれる距離の上限。
 	float maxKickDistance = 30.0f;
