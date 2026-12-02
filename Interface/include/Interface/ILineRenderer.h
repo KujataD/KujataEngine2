@@ -20,6 +20,17 @@ enum class LineWidthUnit {
 };
 
 /// <summary>
+/// 太い線を、下の色とどう混ぜるか。
+/// </summary>
+enum class LineBlend {
+	// 色のアルファの分だけ、下の色を隠す。
+	Alpha,
+
+	// 必ず明るくなるように重ね、白を超えない。アルファは明るさに掛かるので、光る物に使う。
+	Screen,
+};
+
+/// <summary>
 /// 線を描くように頼む窓口で、頼んだフレームにだけ描かれるので、描き続けるには毎フレーム頼む。
 /// </summary>
 class ILineRenderer {
@@ -34,7 +45,7 @@ public:
 	/// <summary>
 	/// ワールド座標の2点を結び、カメラに向いた帯で描く太い線を頼む。太さは帯の幅で、単位で測り方を選ぶ。
 	/// </summary>
-	virtual void SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest = true) = 0;
+	virtual void SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest = true, LineBlend blend = LineBlend::Alpha) = 0;
 };
 
 } // namespace KujataEngine

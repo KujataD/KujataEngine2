@@ -15,6 +15,8 @@ void LineBatches::Clear() {
 	thinAlwaysVisible.clear();
 	thickDepthTested.clear();
 	thickAlwaysVisible.clear();
+	thickScreenDepthTested.clear();
+	thickScreenAlwaysVisible.clear();
 }
 
 LineRendering::LineRendering() : pass_(std::make_unique<LinePass>()) {}
@@ -71,8 +73,8 @@ void LineRendering::SubmitLine(const Vector3& start, const Vector3& end, const V
 	vertices.push_back({ end, color });
 }
 
-void LineRendering::SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest) {
-	const size_t lineCount = batches_.thickDepthTested.size() + batches_.thickAlwaysVisible.size();
+void LineRendering::SubmitThickLine(const Vector3& start, const Vector3& end, const Vector4& color, float thickness, LineWidthUnit unit, bool depthTest, LineBlend blend) {
+	const size_t lineCount = batches_.thickDepthTested.size() + batches_.thickAlwaysVisible.size() + batches_.thickScreenDepthTested.size() + batches_.thickScreenAlwaysVisible.size();
 	if (lineCount >= kMaxThickLineCount) {
 		if (!hasWarnedTooManyThickLines_) {
 			printf("太い線が%u本を超えたので、超えた分は描きません。\n", kMaxThickLineCount);
@@ -87,6 +89,14 @@ void LineRendering::SubmitThickLine(const Vector3& start, const Vector3& end, co
 	segment.end = end;
 	segment.unit = (unit == LineWidthUnit::Pixel) ? 1u : 0u;
 	segment.color = color;
+
+	if (blend == LineBlend::Screen) {
+		// スクリーンの混ぜ方はアルファを見ないので、先に色へ掛けて、薄い線ほど暗い色にしておく。
+		segment.color = {color.x * color.w, color.y * color.w, color.z * color.w, color.w};
+		std::vector<ThickLineSegment>& screenSegments = depthTest ? batches_.thickScreenDepthTested : batches_.thickScreenAlwaysVisible;
+		screenSegments.push_back(segment);
+		return;
+	}
 
 	std::vector<ThickLineSegment>& segments = depthTest ? batches_.thickDepthTested : batches_.thickAlwaysVisible;
 	segments.push_back(segment);
