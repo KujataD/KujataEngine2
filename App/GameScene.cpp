@@ -19,17 +19,19 @@
 #include "Renderer/MeshRenderer.h"
 #include "Renderer/SpriteRenderer.h"
 
+#include <array>
 #include <memory>
 #include <numbers>
 
 using namespace KujataEngine;
 
-GameScene::GameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window) {
+GameScene::GameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window, ILineRenderer* lineRenderer) {
 	scene_ = scene;
 	assets_ = assets;
 	inputActions_ = inputActions;
 	time_ = time;
 	window_ = window;
+	lineRenderer_ = lineRenderer;
 }
 
 void GameScene::Build() {
@@ -95,7 +97,7 @@ GameObject* GameScene::CreatePlayer() {
 
 	player->AddComponent<Health>(playerInitHP);
 
-	Weapon* weapon = player->AddComponent<Weapon>(scene_, time_, assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	Weapon* weapon = player->AddComponent<Weapon>(scene_, time_, lineRenderer_, assets_->GetCubeMesh(), assets_->GetWhiteTexture());
 	weapon->interval = playerFireInterval;
 	weapon->bulletSpeed = playerBulletSpeed;
 	weapon->bulletDamage = playerBulletDamage;
@@ -105,7 +107,7 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
 
-	AimSpread* spread = player->AddComponent<AimSpread>();
+	AimSpread* spread = player->AddComponent<AimSpread>(time_);
 	Recoil* recoil = player->AddComponent<Recoil>(time_);
 
 	// Updateは作った順なので、カメラの物は自機の後に作って追わせる。自機はカメラの行列でマウスの点を求めるので、カメラの部品を先に付ける。
@@ -138,7 +140,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	RigidbodyComponent* rigidbody = enemy->AddComponent<RigidbodyComponent>();
 	rigidbody->SetGravityScale(0.0f);
 
-	Weapon* weapon = enemy->AddComponent<Weapon>(scene_, time_, assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	Weapon* weapon = enemy->AddComponent<Weapon>(scene_, time_, lineRenderer_, assets_->GetCubeMesh(), assets_->GetWhiteTexture());
 	weapon->interval = enemyFireInterval;
 	weapon->bulletSpeed = enemyBulletSpeed;
 	weapon->bulletDamage = enemyBulletDamage;
@@ -162,11 +164,13 @@ SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrd
 void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera) {
 	SpriteRenderer* ammoBack = CreateHudSprite(assets_->GetWhiteTexture(), 0);
 	SpriteRenderer* ammoFill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
-	SpriteRenderer* aimingRing = CreateHudSprite(assets_->LoadTexture(kCrosshairAimingRingPath), 2);
-	SpriteRenderer* hipRing = CreateHudSprite(assets_->LoadTexture(kCrosshairHipRingPath), 2);
-	SpriteRenderer* dot = CreateHudSprite(assets_->LoadTexture(kCrosshairDotPath), 3);
+	std::array<SpriteRenderer*, CrosshairHud::kTickCount> ticks = {};
+	for (SpriteRenderer*& tick : ticks) {
+		tick = CreateHudSprite(assets_->GetWhiteTexture(), 2);
+	}
+	SpriteRenderer* dot = CreateHudSprite(assets_->GetWhiteTexture(), 2);
 
 	GameObject* hud = scene_->CreateGameObject();
-	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, window_, dot, aimingRing, hipRing, ammoBack, ammoFill);
+	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, window_, time_, ticks, dot, ammoBack, ammoFill);
 }
  

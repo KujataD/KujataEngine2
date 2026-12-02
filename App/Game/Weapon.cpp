@@ -8,9 +8,10 @@
 
 using namespace KujataEngine;
 
-Weapon::Weapon(Scene* scene, ITime* time, MeshHandle bulletMesh, TextureHandle bulletTexture) {
+Weapon::Weapon(Scene* scene, ITime* time, ILineRenderer* lineRenderer, MeshHandle bulletMesh, TextureHandle bulletTexture) {
 	scene_ = scene;
 	time_ = time;
+	lineRenderer_ = lineRenderer;
 	bulletMesh_ = bulletMesh;
 	bulletTexture_ = bulletTexture;
 }
@@ -66,8 +67,10 @@ bool Weapon::TryFire(const Vector3& direction) {
 	collider->SetTrigger(true);
 	collider->SetCollisionMask(targetLayerMask);
 
-	Bullet* bulletComponent = bullet->AddComponent<Bullet>(time_, direction * bulletSpeed);
+	Bullet* bulletComponent = bullet->AddComponent<Bullet>(time_, lineRenderer_, direction * bulletSpeed);
 	bulletComponent->damage = bulletDamage;
+	bulletComponent->tracerColor = bulletTint;
+	bulletComponent->hitCounter = hitCount_;
 	return true;
 }
 

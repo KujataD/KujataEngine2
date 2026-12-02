@@ -3,6 +3,7 @@
 #include "Core/Math/Vector2.h"
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
+#include "Interface/ITime.h"
 #include "Interface/IWindow.h"
 #include "PlayerController.h"
 #include "Recoil.h"
@@ -11,16 +12,21 @@
 #include "SceneGraph/Component.h"
 #include "Weapon.h"
 
+#include <array>
+
 /// <summary>
-/// 照準の画像を、反動でずれた狙いの先が映る画面の位置に貼り、横に残りの弾のバーを置く。構えている間と腰だめで照準を替える。
-/// 大きさと距離の単位は画面のピクセル。
+/// 弾が散らばる円の縁に短い線を並べた照準を、反動でずれた狙いの先が映る画面の位置に貼り、横に残りの弾のバーを置く。
+/// 線はふだん上下左右の4本で、弾が当たったときだけ斜めの4本を一瞬出す。大きさと距離の単位は画面のピクセル。
 /// </summary>
 class CrosshairHud : public KujataEngine::Component {
 public:
+	// 円の縁に並べる線の数で、偶数番目がいつも出す上下左右、奇数番目が当たったときに出す斜め。
+	static constexpr int kTickCount = 8;
+
 	/// <summary>
-	/// 渡すスプライトは、それぞれ別のGameObjectに付いていて、このコンポーネントが毎フレーム動かす。
+	/// 渡すスプライトは、それぞれ別のGameObjectに付いていて、このコンポーネントが毎フレーム動かす。ticksは上から時計回りに並べる。
 	/// </summary>
-	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera, KujataEngine::IWindow* window, KujataEngine::SpriteRenderer* centerDot, KujataEngine::SpriteRenderer* aimingRing, KujataEngine::SpriteRenderer* hipRing, KujataEngine::SpriteRenderer* ammoBack, KujataEngine::SpriteRenderer* ammoFill);
+	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera, KujataEngine::IWindow* window, KujataEngine::ITime* time, const std::array<KujataEngine::SpriteRenderer*, kTickCount>& ticks, KujataEngine::SpriteRenderer* centerDot, KujataEngine::SpriteRenderer* ammoBack, KujataEngine::SpriteRenderer* ammoFill);
 
 	void Update() override;
 
@@ -28,7 +34,8 @@ public:
 	KujataEngine::Vector4 normalColor = {1.0f, 1.0f, 1.0f, 0.9f};
 
 	// 構えている間の照準の色。
-	KujataEngine::Vector4 aimingColor = {1.0f, 0.7f, 0.25f, 1.0f};
+	//KujataEngine::Vector4 aimingColor = {1.0f, 0.7f, 0.25f, 1.0f};
+	KujataEngine::Vector4 aimingColor = normalColor;
 
 	// リロード中と、走って撃てないときの色。
 	KujataEngine::Vector4 blockedColor = {1.0f, 0.3f, 0.25f, 0.9f};
@@ -36,38 +43,42 @@ public:
 	// 残りの弾のバーの、撃って空いた所の色。
 	KujataEngine::Vector4 ammoEmptyColor = {0.1f, 0.1f, 0.1f, 0.7f};
 
-	// 中心の点の画像の大きさで、点は画像の真ん中の小さな部分だけ。
-	float centerDotSize = 56.0f;
+	// 縁に並べる線の長さと太さ。
+	float tickLength = 12.0f;
+	float tickWidth = 5.0f;
 
-	// 腰だめと、構えているときの照準の輪の、目盛りの外側までの半径で、弾の散らばりとは別に決める。
-	float hipRingRadius = 46.0f;
-	float aimingRingRadius = 56.0f;
+	// 円が小さくなりすぎて線が重ならないようにする、半径の下限。
+	float minRingRadius = 6.0f;
 
-	// 撃った瞬間に照準を広げる割合と、元の大きさへ戻るまでの秒数。
-	float pulseScale = 0.3f;
-	float pulseSeconds = 0.08f;
+	// 弾が当たったときに出す斜めの線の長さと、消えるまでの秒数。
+	float hitTickLength = 12.0f;
+	float hitMarkerSeconds = 0.25f;
+
+	// 構えている間に出す、中心の点の大きさ。
+	float centerDotSize = 3.0f;
 
 	// 残りの弾のバーの、満タンのときの長さと太さ。
 	float ammoBarLength = 46.0f;
 	float ammoBarWidth = 4.0f;
 
-	// 輪の右から、残りの弾のバーまでの距離。
-	float ammoBarGap = 9.0f;
+	// 線の外側から、残りの弾のバーまでの距離。
+	float ammoBarGap = 6.0f;
 
 private:
-	// 照準の画像の幅のうち、目盛りの外側までが占める割合。
-	static constexpr float kAimingRingImageRatio = 0.85f;
-	static constexpr float kHipRingImageRatio = 0.9f;
-
 	/// <summary>
-	/// スプライトを出すか隠すかをまとめて決め、散らばりの照準は構えているかで片方だけ出す。
+	/// スプライトを出すか隠すかをまとめて決める。
 	/// </summary>
-	void SetVisible(bool isVisible, bool isAiming);
+	void SetVisible(bool isVisible);
 
 	/// <summary>
 	/// 世界の点が映る画面の位置を、ピクセルで求める。最小化中と、点がカメラより手前のときはfalseを返す。
 	/// </summary>
 	bool ProjectToScreen(const KujataEngine::Vector3& worldPoint, KujataEngine::Vector2* screenPoint) const;
+
+	/// <summary>
+	/// 円の縁に線を並べ、斜めの線は当たってからの時間に応じて透かす。
+	/// </summary>
+	void PlaceTicks(const KujataEngine::Vector2& center, float ringRadius, const KujataEngine::Vector4& color);
 
 	/// <summary>
 	/// スプライトのpivotを、画面の点に合わせて置く。
@@ -79,9 +90,15 @@ private:
 	Recoil* recoil_;
 	const KujataEngine::Camera* camera_;
 	KujataEngine::IWindow* window_;
+	KujataEngine::ITime* time_;
+	std::array<KujataEngine::SpriteRenderer*, kTickCount> ticks_;
 	KujataEngine::SpriteRenderer* centerDot_;
-	KujataEngine::SpriteRenderer* aimingRing_;
-	KujataEngine::SpriteRenderer* hipRing_;
 	KujataEngine::SpriteRenderer* ammoBack_;
 	KujataEngine::SpriteRenderer* ammoFill_;
+
+	// 前のフレームで見た、武器の弾が当たった数。
+	int lastHitCount_ = 0;
+
+	// 最後に弾が当たってからの秒数で、まだ当たっていなければ大きな値にしておく。
+	float secondsSinceHit_ = 1000.0f;
 };

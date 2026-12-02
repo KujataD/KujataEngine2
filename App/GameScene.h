@@ -5,6 +5,7 @@
 #include "Interface/AssetHandle.h"
 #include "Interface/IAssetLibrary.h"
 #include "Interface/IInputActions.h"
+#include "Interface/ILineRenderer.h"
 #include "Interface/ITime.h"
 #include "Interface/IWindow.h"
 #include "SceneGraph/Scene.h"
@@ -23,7 +24,7 @@ class SpriteRenderer;
 /// </summary>
 class GameScene {
 public:
-	GameScene(KujataEngine::Scene* scene, KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions, KujataEngine::ITime* time, KujataEngine::IWindow* window);
+	GameScene(KujataEngine::Scene* scene, KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions, KujataEngine::ITime* time, KujataEngine::IWindow* window, KujataEngine::ILineRenderer* lineRenderer);
 
 	/// <summary>
 	/// アクションとコードで作るメッシュを1回だけ用意し、ゲームの物を置く。GPUへ上げるのが起動のときだけなので、Prepareより前に呼ぶ。
@@ -38,7 +39,7 @@ public:
 	float floorTileSize = 2.0f;
 
 	// 自機から見たカメラの位置。
-	KujataEngine::Vector3 cameraOffset = {0.0f, 20.0f, 0.0f};
+	KujataEngine::Vector3 cameraOffset = {0.0f, 15.0f, 0.0f};
 
 	// 敵と自機の最初のHP。
 	int enemyInitHP = 10;
@@ -52,7 +53,7 @@ public:
 	float playerFireInterval = 0.12f;
 
 	// 自機の弾が1秒に進む距離。
-	float playerBulletSpeed = 16.0f;
+	float playerBulletSpeed = 40.0f;
 
 	// 自機の銃の弾倉に入る弾の数と、リロードにかかる秒数。
 	int playerMagazineSize = 30;
@@ -79,11 +80,6 @@ public:
 private:
 	// 床の画像。
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
-
-	// 照準の画像で、中心の点と、散らばりに合わせて広がる構えたときと腰だめの目盛り。
-	static constexpr const char* kCrosshairDotPath = "Kenney/crosshair-pack/PNG/Outline (2×)/crosshair-000.png";
-	static constexpr const char* kCrosshairAimingRingPath = "Kenney/crosshair-pack/PNG/Outline (2×)/crosshair-020.png";
-	static constexpr const char* kCrosshairHipRingPath = "Kenney/crosshair-pack/PNG/Outline (2×)/crosshair-129.png";
 
 	// 自機のモデル。
 	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/OBJ format/character-male-a.obj";
@@ -152,6 +148,7 @@ private:
 	KujataEngine::IInputActions* inputActions_;
 	KujataEngine::ITime* time_;
 	KujataEngine::IWindow* window_;
+	KujataEngine::ILineRenderer* lineRenderer_;
 
 	// コードで作るメッシュで、リトライでも作り直さずに使い回す。
 	KujataEngine::MeshHandle floorMesh_;

@@ -5,16 +5,18 @@
 #include "SceneGraph/Component.h"
 #include "SceneGraph/Scene.h"
 #include "Interface/AssetHandle.h"
+#include "Interface/ILineRenderer.h"
 #include "Interface/ITime.h"
 
 #include <cstdint>
+#include <memory>
 
 /// <summary>
 /// 決まった間隔で弾を撃ち、弾倉が空になったらリロードする部品。
 /// </summary>
 class Weapon : public KujataEngine::Component {
 public:
-	Weapon(KujataEngine::Scene* scene, KujataEngine::ITime* time, KujataEngine::MeshHandle bulletMesh, KujataEngine::TextureHandle bulletTexture);
+	Weapon(KujataEngine::Scene* scene, KujataEngine::ITime* time, KujataEngine::ILineRenderer* lineRenderer, KujataEngine::MeshHandle bulletMesh, KujataEngine::TextureHandle bulletTexture);
 
 	void Start() override;
 	void Update() override;
@@ -38,6 +40,11 @@ public:
 
 	int GetAmmo() const { return ammo_; }
 
+	/// <summary>
+	/// 撃った弾が相手に当たった数を、置いてからの合計で返す。
+	/// </summary>
+	int GetHitCount() const { return *hitCount_; }
+
 	// 弾と弾の間隔で、単位は秒。
 	float interval = 0.1f;
 
@@ -56,7 +63,7 @@ public:
 	// 弾の大きさで、当たり判定にも掛かる。
 	float bulletScale = 0.2f;
 
-	// 弾の色。
+	// 弾と、弾が引く光の筋の色。
 	KujataEngine::Vector4 bulletTint = {1.0f, 0.35f, 0.1f, 1.0f};
 
 	// 持ち主の中心から、弾を出す位置までの距離。
@@ -72,6 +79,7 @@ public:
 private:
 	KujataEngine::Scene* scene_;
 	KujataEngine::ITime* time_;
+	KujataEngine::ILineRenderer* lineRenderer_;
 	KujataEngine::MeshHandle bulletMesh_;
 	KujataEngine::TextureHandle bulletTexture_;
 
@@ -83,4 +91,7 @@ private:
 
 	// リロードが終わるまでの秒数で、0以下ならリロード中ではない。
 	float reloadRemainingSeconds_ = 0.0f;
+
+	// 撃った弾が当たった数で、弾にも同じものを持たせる。
+	std::shared_ptr<int> hitCount_ = std::make_shared<int>(0);
 };

@@ -37,9 +37,10 @@ void Application::BuildScene(ServiceRegistry& services) {
 	IInputActions* inputActions = static_cast<IInputActions*>(services.Get(kInputActionsServiceName));
 	ITime* time = static_cast<ITime*>(services.Get(kTimeServiceName));
 
+	ILineRenderer* lineRenderer = static_cast<ILineRenderer*>(services.Get(kLineRendererServiceName));
+
 	if (kBuildDemoScene) {
 		IConsoleCommands* consoleCommands = static_cast<IConsoleCommands*>(services.Get(kConsoleCommandsServiceName));
-		ILineRenderer* lineRenderer = static_cast<ILineRenderer*>(services.Get(kLineRendererServiceName));
 		IParticleRenderer* particleRenderer = static_cast<IParticleRenderer*>(services.Get(kParticleRendererServiceName));
 		demoScene_ = std::make_unique<DemoScene>(sceneRunner_.GetScene(), assets, inputActions, time, consoleCommands, lineRenderer, particleRenderer);
 		demoScene_->Build();
@@ -47,6 +48,6 @@ void Application::BuildScene(ServiceRegistry& services) {
 	}
 
 	IWindow* window = static_cast<IWindow*>(services.Get(kWindowServiceName));
-	gameScene_ = std::make_unique<GameScene>(sceneRunner_.GetScene(), assets, inputActions, time, window);
+	gameScene_ = std::make_unique<GameScene>(sceneRunner_.GetScene(), assets, inputActions, time, window, lineRenderer);
 	gameScene_->Build();
 }

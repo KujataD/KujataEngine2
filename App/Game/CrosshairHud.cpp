@@ -4,49 +4,58 @@
 #include "SceneGraph/GameObject.h"
 
 #include <algorithm>
+#include <cmath>
+#include <numbers>
 
 using namespace KujataEngine;
 
-CrosshairHud::CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera, IWindow* window, SpriteRenderer* centerDot, SpriteRenderer* aimingRing, SpriteRenderer* hipRing, SpriteRenderer* ammoBack, SpriteRenderer* ammoFill) {
+CrosshairHud::CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera, IWindow* window, ITime* time, const std::array<SpriteRenderer*, kTickCount>& ticks, SpriteRenderer* centerDot, SpriteRenderer* ammoBack, SpriteRenderer* ammoFill) {
 	player_ = player;
 	weapon_ = weapon;
 	recoil_ = recoil;
 	camera_ = camera;
 	window_ = window;
+	time_ = time;
+	ticks_ = ticks;
+	lastHitCount_ = weapon->GetHitCount();
 	centerDot_ = centerDot;
-	aimingRing_ = aimingRing;
-	hipRing_ = hipRing;
 	ammoBack_ = ammoBack;
 	ammoFill_ = ammoFill;
 }
 
 void CrosshairHud::Update() {
-	// 倒れた自機は止まっているので照準も出さず、画面に写せない点のときも隠す。
-	Vector2 center;
-	if (!player_->GetOwner()->IsActive() || !ProjectToScreen(recoil_->Apply(player_->GetAimPoint()), &center)) {
-		SetVisible(false, false);
-		return;
+	secondsSinceHit_ += time_->GetDeltaTime();
+	if (weapon_->GetHitCount() != lastHitCount_) {
+		lastHitCount_ = weapon_->GetHitCount();
+		secondsSinceHit_ = 0.0f;
 	}
 
-	const bool isAiming = player_->IsAiming();
-	SetVisible(true, isAiming);
+	// 倒れた自機は止まっているので照準も出さず、画面に写せない点のときも隠す。
+	const Vector3 aimPoint = recoil_->Apply(player_->GetAimPoint());
+	Vector2 center;
+	Vector2 ringEdge;
+	if (!player_->GetOwner()->IsActive() || !ProjectToScreen(aimPoint, &center) || !ProjectToScreen(aimPoint + Vector3{player_->GetSpreadRadius(), 0.0f, 0.0f}, &ringEdge)) {
+		SetVisible(false);
+		return;
+	}
+	SetVisible(true);
 
+	const bool isAiming = player_->IsAiming();
 	Vector4 color = isAiming ? aimingColor : normalColor;
 	if (weapon_->IsReloading() || player_->IsSprinting()) {
 		color = blockedColor;
 	}
 
-	// 撃った直後だけ広げ、pulseSecondsをかけて元の大きさへ戻す。
-	const float pulse = std::max(0.0f, 1.0f - recoil_->GetSecondsSinceShot() / pulseSeconds);
-	const float ringRadius = (isAiming ? aimingRingRadius : hipRingRadius) * (1.0f + pulseScale * pulse);
-	SpriteRenderer* ring = isAiming ? aimingRing_ : hipRing_;
-	const float ringSize = ringRadius * 2.0f / (isAiming ? kAimingRingImageRatio : kHipRingImageRatio);
-	const Vector2 middle = {0.5f, 0.5f};
-	PlaceSprite(ring, center, middle, {ringSize, ringSize}, color);
-	PlaceSprite(centerDot_, center, middle, {centerDotSize, centerDotSize}, color);
+	// 散らばりの円の縁を画面に写した長さを半径にして、線の内側の端を弾が届く縁にそろえる。
+	const float ringRadius = std::max(Vector2::Distance(center, ringEdge), minRingRadius);
+	PlaceTicks(center, ringRadius, color);
 
-	// バーは輪の右に縦に置き、下の端から上へ伸ばす。画面はYが下向き。
-	const Vector2 barBottom = {center.x + ringRadius + ammoBarGap, center.y + ammoBarLength * 0.5f};
+	Vector4 dotColor = color;
+	dotColor.w = isAiming ? color.w : 0.0f;
+	PlaceSprite(centerDot_, center, {0.5f, 0.5f}, {centerDotSize, centerDotSize}, dotColor);
+
+	// バーは線の外の右に縦に置き、下の端から上へ伸ばす。画面はYが下向き。
+	const Vector2 barBottom = {center.x + ringRadius + tickLength + ammoBarGap, center.y + ammoBarLength * 0.5f};
 	const Vector2 bottomMiddle = {0.5f, 1.0f};
 	PlaceSprite(ammoBack_, barBottom, bottomMiddle, {ammoBarWidth, ammoBarLength}, ammoEmptyColor);
 
@@ -59,12 +68,34 @@ void CrosshairHud::Update() {
 	PlaceSprite(ammoFill_, barBottom, bottomMiddle, {ammoBarWidth, ammoBarLength * ratio}, fillColor);
 }
 
-void CrosshairHud::SetVisible(bool isVisible, bool isAiming) {
+void CrosshairHud::SetVisible(bool isVisible) {
+	for (SpriteRenderer* tick : ticks_) {
+		tick->GetOwner()->SetActive(isVisible);
+	}
 	centerDot_->GetOwner()->SetActive(isVisible);
-	aimingRing_->GetOwner()->SetActive(isVisible && isAiming);
-	hipRing_->GetOwner()->SetActive(isVisible && !isAiming);
 	ammoBack_->GetOwner()->SetActive(isVisible);
 	ammoFill_->GetOwner()->SetActive(isVisible);
+}
+
+void CrosshairHud::PlaceTicks(const Vector2& center, float ringRadius, const Vector4& color) {
+	// 斜めは当たった合図なので、当たった瞬間に濃く出して、hitMarkerSecondsで消す。
+	const float hitAlpha = std::clamp(1.0f - secondsSinceHit_ / hitMarkerSeconds, 0.0f, 1.0f);
+	Vector4 hitColor = color;
+	hitColor.w *= hitAlpha;
+
+	for (int i = 0; i < kTickCount; i++) {
+		// 上を0として時計回りに回し、線の長い向きが円の中心を向くようにする。
+		const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(i) / static_cast<float>(kTickCount);
+		const Vector2 direction = {std::sin(angle), -std::cos(angle)};
+		const bool isHitTick = i % 2 != 0;
+		const float length = isHitTick ? hitTickLength : tickLength;
+		const float distance = ringRadius + length * 0.5f;
+		const Vector2 position = {center.x + direction.x * distance, center.y + direction.y * distance};
+
+		SpriteRenderer* tick = ticks_[i];
+		tick->rotation = angle;
+		PlaceSprite(tick, position, {0.5f, 0.5f}, {tickWidth, length}, isHitTick ? hitColor : color);
+	}
 }
 
 bool CrosshairHud::ProjectToScreen(const Vector3& worldPoint, Vector2* screenPoint) const {
