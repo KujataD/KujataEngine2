@@ -6,6 +6,7 @@
 #include "Interface/IAssetLibrary.h"
 #include "Interface/IInputActions.h"
 #include "Interface/ILineRenderer.h"
+#include "Interface/IPhysicsQuery.h"
 #include "Interface/ITime.h"
 #include "Interface/IWindow.h"
 #include "SceneGraph/Scene.h"
@@ -24,7 +25,7 @@ class SpriteRenderer;
 /// </summary>
 class GameScene {
 public:
-	GameScene(KujataEngine::Scene* scene, KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions, KujataEngine::ITime* time, KujataEngine::IWindow* window, KujataEngine::ILineRenderer* lineRenderer);
+	GameScene(KujataEngine::Scene* scene, KujataEngine::IAssetLibrary* assets, KujataEngine::IInputActions* inputActions, KujataEngine::ITime* time, KujataEngine::IWindow* window, KujataEngine::ILineRenderer* lineRenderer, KujataEngine::IPhysicsQuery* physicsQuery);
 
 	/// <summary>
 	/// アクションとコードで作るメッシュを1回だけ用意し、ゲームの物を置く。GPUへ上げるのが起動のときだけなので、Prepareより前に呼ぶ。
@@ -77,6 +78,9 @@ public:
 	// 敵の弾の色。
 	KujataEngine::Vector4 enemyBulletTint = {0.6f, 0.3f, 1.0f, 1.0f};
 
+	// 壁の色。
+	KujataEngine::Vector4 wallTint = {0.45f, 0.5f, 0.6f, 1.0f};
+
 private:
 	// 床の画像。
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
@@ -95,6 +99,11 @@ private:
 	// 敵を置く位置と、敵ごとに別の揺れ方にするノイズの種。
 	static constexpr KujataEngine::Vector3 kEnemyPositions[kEnemyCount] = {{-2.5f, 0.0f, 4.0f}, {0.0f, 0.0f, 4.0f}, {2.5f, 0.0f, 4.0f}};
 	static constexpr float kEnemyNoiseSeeds[kEnemyCount] = {0.0f, -10.0f, 10.0f};
+
+	// 壁の中心の位置と大きさで、床の上に立つように中心の高さを大きさの半分にする。
+	static constexpr int kWallCount = 3;
+	static constexpr KujataEngine::Vector3 kWallPositions[kWallCount] = {{-3.0f, 1.0f, 1.5f}, {4.0f, 1.0f, 0.0f}, {-6.0f, 1.0f, -3.0f}};
+	static constexpr KujataEngine::Vector3 kWallSizes[kWallCount] = {{4.0f, 2.0f, 0.5f}, {0.5f, 2.0f, 5.0f}, {0.5f, 2.0f, 4.0f}};
 
 	// 自機を置く位置。
 	static constexpr KujataEngine::Vector3 kPlayerPosition = {0.0f, 0.0f, -1.0f};
@@ -124,6 +133,11 @@ private:
 	void CreateFloor();
 
 	/// <summary>
+	/// 人と弾を止め、視界を遮る箱の壁を置く。
+	/// </summary>
+	void CreateWall(const KujataEngine::Vector3& position, const KujataEngine::Vector3& size);
+
+	/// <summary>
 	/// 自機を置き、カメラと照準も一緒に置いて、自機を返す。
 	/// </summary>
 	KujataEngine::GameObject* CreatePlayer();
@@ -149,6 +163,7 @@ private:
 	KujataEngine::ITime* time_;
 	KujataEngine::IWindow* window_;
 	KujataEngine::ILineRenderer* lineRenderer_;
+	KujataEngine::IPhysicsQuery* physicsQuery_;
 
 	// コードで作るメッシュで、リトライでも作り直さずに使い回す。
 	KujataEngine::MeshHandle floorMesh_;

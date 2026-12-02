@@ -10,7 +10,7 @@
 #include <memory>
 
 /// <summary>
-/// まっすぐ飛び、決まった秒数がたつと消える弾。飛んできた後ろへ、光の筋を引く。
+/// まっすぐ飛び、何かに当たるか、決まった秒数がたつと消える弾。飛んできた後ろへ、光の筋を引く。
 /// </summary>
 class Bullet : public KujataEngine::Component , public KujataEngine::ICollisionListener {
 public:

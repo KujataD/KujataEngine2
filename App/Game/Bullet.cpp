@@ -25,8 +25,10 @@ void Bullet::OnTriggerEnter(KujataEngine::GameObject* other) {
 		if (hitCounter != nullptr) {
 			(*hitCounter)++;
 		}
-		GetOwner()->Destroy();
 	}
+
+	// HPのない壁などに当たっても、通り抜けずに消える。
+	GetOwner()->Destroy();
 }
 
 void Bullet::Update() {

@@ -8,7 +8,9 @@
 #include "Game/GameLayers.h"
 #include "Game/GameRule.h"
 #include "Game/Health.h"
+#include "Game/HiddenOutsideVision.h"
 #include "Game/PlayerController.h"
+#include "Game/PlayerVision.h"
 #include "Game/Recoil.h"
 #include "Game/TiledBoxMesh.h"
 #include "Game/Weapon.h"
@@ -25,13 +27,14 @@
 
 using namespace KujataEngine;
 
-GameScene::GameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window, ILineRenderer* lineRenderer) {
+GameScene::GameScene(Scene* scene, IAssetLibrary* assets, IInputActions* inputActions, ITime* time, IWindow* window, ILineRenderer* lineRenderer, IPhysicsQuery* physicsQuery) {
 	scene_ = scene;
 	assets_ = assets;
 	inputActions_ = inputActions;
 	time_ = time;
 	window_ = window;
 	lineRenderer_ = lineRenderer;
+	physicsQuery_ = physicsQuery;
 }
 
 void GameScene::Build() {
@@ -49,6 +52,9 @@ void GameScene::Build() {
 void GameScene::PlaceGameObjects() {
 	CreateLight();
 	CreateFloor();
+	for (int i = 0; i < kWallCount; i++) {
+		CreateWall(kWallPositions[i], kWallSizes[i]);
+	}
 
 	GameObject* player = CreatePlayer();
 
@@ -81,6 +87,19 @@ void GameScene::CreateFloor() {
 	floor->AddComponent<MeshRenderer>(floorMesh_, assets_->LoadTexture(kFloorTexturePath));
 }
 
+void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
+	GameObject* wall = scene_->CreateGameObject();
+	wall->SetLayer(GameLayer::kWall);
+	wall->GetTransform().translation_ = position;
+	wall->GetTransform().scale_ = size;
+
+	MeshRenderer* renderer = wall->AddComponent<MeshRenderer>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
+	renderer->tint = wallTint;
+
+	// 動かない物なのでRigidbodyは付けず、当たった相手だけが押し出される。
+	wall->AddComponent<BoxColliderComponent>();
+}
+
 GameObject* GameScene::CreatePlayer() {
 	const ModelHandles model = assets_->LoadModel(kPlayerModelPath);
 
@@ -93,7 +112,11 @@ GameObject* GameScene::CreatePlayer() {
 	BoxColliderComponent* collider = player->AddComponent<BoxColliderComponent>();
 	collider->SetCenter(kCharacterColliderCenter);
 	collider->SetSize(kCharacterColliderSize);
-	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet));
+	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet) | GameLayer::ToMask(GameLayer::kWall));
+
+	// 壁から押し出されるようにRigidbodyを付け、床に当たり判定がないので重力は切る。
+	RigidbodyComponent* rigidbody = player->AddComponent<RigidbodyComponent>();
+	rigidbody->SetGravityScale(0.0f);
 
 	player->AddComponent<Health>(playerInitHP);
 
@@ -105,7 +128,7 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->reloadSeconds = playerReloadSeconds;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
-	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy);
+	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall);
 
 	AimSpread* spread = player->AddComponent<AimSpread>(time_);
 	Recoil* recoil = player->AddComponent<Recoil>(time_);
@@ -116,6 +139,9 @@ GameObject* GameScene::CreatePlayer() {
 	Camera* cameraComponent = camera->AddComponent<Camera>();
 
 	PlayerController* controller = player->AddComponent<PlayerController>(inputActions_, time_, window_, cameraComponent, weapon, spread, recoil);
+
+	// 向きが決まった後で視界を出すように、PlayerControllerの後に付ける。
+	player->AddComponent<PlayerVision>(physicsQuery_, lineRenderer_, GameLayer::ToMask(GameLayer::kWall));
 
 	AimCamera* aimCamera = camera->AddComponent<AimCamera>(inputActions_, time_, window_, controller, recoil);
 	aimCamera->offset = cameraOffset;
@@ -129,12 +155,12 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
 	enemy->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
-	enemy->AddComponent<MeshRenderer>(model.mesh, model.texture);
+	MeshRenderer* renderer = enemy->AddComponent<MeshRenderer>(model.mesh, model.texture);
 
 	BoxColliderComponent* collider = enemy->AddComponent<BoxColliderComponent>();
 	collider->SetCenter(kCharacterColliderCenter);
 	collider->SetSize(kCharacterColliderSize);
-	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy));
+	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall));
 
 	// 敵どうしが重ならないように押し出させ、床に当たり判定がないので重力は切る。
 	RigidbodyComponent* rigidbody = enemy->AddComponent<RigidbodyComponent>();
@@ -148,10 +174,11 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->muzzleDistance = enemyMuzzleDistance;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
-	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer);
+	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
 	enemy->AddComponent<Enemy>(time_, weapon, target, noiseSeed);
 	enemy->AddComponent<Health>(enemyInitHP);
+	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, renderer);
 }
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {

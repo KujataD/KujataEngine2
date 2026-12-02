@@ -48,6 +48,7 @@ void Application::BuildScene(ServiceRegistry& services) {
 	}
 
 	IWindow* window = static_cast<IWindow*>(services.Get(kWindowServiceName));
-	gameScene_ = std::make_unique<GameScene>(sceneRunner_.GetScene(), assets, inputActions, time, window, lineRenderer);
+	IPhysicsQuery* physicsQuery = static_cast<IPhysicsQuery*>(services.Get(kPhysicsQueryServiceName));
+	gameScene_ = std::make_unique<GameScene>(sceneRunner_.GetScene(), assets, inputActions, time, window, lineRenderer, physicsQuery);
 	gameScene_->Build();
 }
