@@ -121,7 +121,7 @@ private:
 
 	// 自機と敵のモデルに合わせた当たり判定の箱で、足元を原点としたモデルの長さ。
 	static constexpr KujataEngine::Vector3 kCharacterColliderCenter = {0.0f, 0.33f, 0.03f};
-	static constexpr KujataEngine::Vector3 kCharacterColliderSize = {0.77f, 0.66f, 0.4f};
+	static constexpr KujataEngine::Vector3 kCharacterColliderSize = {0.4f, 0.66f, 0.4f};
 
 	/// <summary>
 	/// 斜めから当たる光を置く。
