@@ -72,7 +72,7 @@ public:
 	float enemyFireInterval = 1.0f;
 
 	// 敵の弾が1秒に進む距離。
-	float enemyBulletSpeed = 4.0f;
+	float enemyBulletSpeed = 40.0f;
 
 	// 敵の中心から弾を出す位置までの距離で、敵の箱の外に出す。
 	float enemyMuzzleDistance = 0.7f;
@@ -93,7 +93,7 @@ private:
 	// 残りの弾の表示に並べる、弾1発の画像。
 	static constexpr const char* kAmmoTexturePath = "Textures/handgun_ammo.png";
 
-	// 自機が撃つ音と、自機がリロードを始めたとき、途中、詰め終わったときの音。
+	// 自機と敵が撃つ音と、自機がリロードを始めたとき、途中、詰め終わったときの音。
 	static constexpr const char* kFireSoundPath = "Sounds/Shot.mp3";
 	static constexpr const char* kReloadStartSoundPath = "Sounds/se_reload_start.mp3";
 	static constexpr const char* kReloadMidSoundPath = "Sounds/se_reload_mid.mp3";

@@ -185,6 +185,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->bulletSpeed = enemyBulletSpeed;
 	weapon->bulletDamage = enemyBulletDamage;
 	weapon->bulletTint = enemyBulletTint;
+	weapon->fireSound = fireSound_;
 	weapon->muzzleDistance = enemyMuzzleDistance;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
