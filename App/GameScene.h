@@ -93,8 +93,11 @@ private:
 	// 残りの弾の表示に並べる、弾1発の画像。
 	static constexpr const char* kAmmoTexturePath = "Textures/handgun_ammo.png";
 
-	// 自機が撃つ音。
+	// 自機が撃つ音と、自機がリロードを始めたとき、途中、詰め終わったときの音。
 	static constexpr const char* kFireSoundPath = "Sounds/Shot.mp3";
+	static constexpr const char* kReloadStartSoundPath = "Sounds/se_reload_start.mp3";
+	static constexpr const char* kReloadMidSoundPath = "Sounds/se_reload_mid.mp3";
+	static constexpr const char* kReloadEndSoundPath = "Sounds/se_reload_end.mp3";
 
 	// 敵の数と、敵ごとに順に使うモデル。
 	static constexpr int kEnemyCount = 3;
@@ -183,4 +186,7 @@ private:
 	KujataEngine::TextureHandle ammoTexture_;
 	KujataEngine::MeshHandle floorMesh_;
 	KujataEngine::SoundHandle fireSound_;
+	KujataEngine::SoundHandle reloadStartSound_;
+	KujataEngine::SoundHandle reloadMidSound_;
+	KujataEngine::SoundHandle reloadEndSound_;
 };

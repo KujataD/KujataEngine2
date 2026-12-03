@@ -45,6 +45,9 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
 	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
 	fireSound_ = assets->LoadSound(kFireSoundPath);
+	reloadStartSound_ = assets->LoadSound(kReloadStartSoundPath);
+	reloadMidSound_ = assets->LoadSound(kReloadMidSoundPath);
+	reloadEndSound_ = assets->LoadSound(kReloadEndSoundPath);
 
 	// 組み直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
 	PlayerController::RegisterActions(inputActions);
@@ -130,6 +133,9 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->reloadSeconds = playerReloadSeconds;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->fireSound = fireSound_;
+	weapon->reloadStartSound = reloadStartSound_;
+	weapon->reloadMidSound = reloadMidSound_;
+	weapon->reloadEndSound = reloadEndSound_;
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall);
 

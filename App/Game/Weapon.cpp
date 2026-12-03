@@ -32,6 +32,10 @@ void Weapon::Update() {
 		reloadRemainingSeconds_ -= deltaTime;
 		if (!IsReloading()) {
 			ammo_ = magazineSize;
+			audio_->Play(reloadEndSound, reloadVolume);
+		} else if (!hasPlayedReloadMidSound_ && GetReloadProgress() >= reloadMidSoundTiming) {
+			hasPlayedReloadMidSound_ = true;
+			audio_->Play(reloadMidSound, reloadVolume);
 		}
 	}
 }
@@ -85,12 +89,15 @@ void Weapon::StartReload() {
 		return;
 	}
 
-	// 待つ時間がなければ、待たずに詰める。
+	// 待つ時間がなければ、待たずに詰めて、詰め終わった音だけ鳴らす。
 	if (reloadSeconds <= 0.0f) {
 		ammo_ = magazineSize;
+		audio_->Play(reloadEndSound, reloadVolume);
 		return;
 	}
 	reloadRemainingSeconds_ = reloadSeconds;
+	hasPlayedReloadMidSound_ = false;
+	audio_->Play(reloadStartSound, reloadVolume);
 }
 
 float Weapon::GetReloadProgress() const {

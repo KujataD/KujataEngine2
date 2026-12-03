@@ -84,6 +84,17 @@ public:
 	// 撃ったときの音量で、1がそのままの大きさ。
 	float fireVolume = 0.3f;
 
+	// リロードを始めたとき、途中、詰め終わったときに鳴らす音で、0番のままなら鳴らない。
+	KujataEngine::SoundHandle reloadStartSound;
+	KujataEngine::SoundHandle reloadMidSound;
+	KujataEngine::SoundHandle reloadEndSound;
+
+	// 途中の音を鳴らす時点で、リロードの進み具合の0から1で表す。
+	float reloadMidSoundTiming = 0.5f;
+
+	// リロードの音の音量で、1がそのままの大きさ。
+	float reloadVolume = 0.3f;
+
 private:
 	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::IAudio* audio_ = nullptr;
@@ -98,6 +109,9 @@ private:
 
 	// リロードが終わるまでの秒数で、0以下ならリロード中ではない。
 	float reloadRemainingSeconds_ = 0.0f;
+
+	// 今のリロードで、途中の音をもう鳴らしたかどうか。
+	bool hasPlayedReloadMidSound_ = false;
 
 	// 撃った弾が当たった数で、弾にも同じものを持たせる。
 	std::shared_ptr<int> hitCount_ = std::make_shared<int>(0);
