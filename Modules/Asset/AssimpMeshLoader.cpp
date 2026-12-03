@@ -7,6 +7,7 @@
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -55,6 +56,84 @@ static float GetMetersPerUnit(const aiScene* scene) {
 }
 
 /// <summary>
+/// assimpの右手座標系の位置を、Xの反転で左手座標系にする。
+/// </summary>
+static Vector3 ConvertPosition(const aiVector3D& source) {
+	return {-source.x, source.y, source.z};
+}
+
+/// <summary>
+/// assimpの右手座標系の回転を、左手座標系の回転に直す。Xの反転は鏡映なので、回転の軸はYとZの符号が変わる。
+/// </summary>
+static Quaternion ConvertRotation(const aiQuaternion& source) {
+	return {source.x, -source.y, -source.z, source.w};
+}
+
+/// <summary>
+/// assimpがFBXの回転を読むときに足した、向きが飛ぶキーならtrueを返す。
+/// 角度が0をまたぐ所などで、もとの刻みの間に半回転した値のキーが足されることがあり、そのまま再生すると一瞬だけ向きが飛ぶ。
+/// ticksはキーの時刻をファイルの刻みで表した値で、previousは1つ前に残したキー。
+/// </summary>
+static bool IsInsertedFlipKey(const Quaternion& previous, const Quaternion& current, double ticks) {
+	// もとのキーは刻みの整数の位置にあるので、これより整数から離れていれば、足されたキーとみなす。
+	static const double kOnGridTolerance = 0.01;
+
+	// 1つ前のキーとの内積の絶対値がこれより小さければ、1刻みでは起きない大きな回転とみなす。
+	static const float kFlippedDot = 0.5f;
+
+	const bool isOffGrid = std::abs(ticks - std::round(ticks)) > kOnGridTolerance;
+	return isOffGrid && std::abs(Quaternion::Dot(previous, current)) < kFlippedDot;
+}
+
+/// <summary>
+/// アニメーションを全部読み、骨の名前で動かす骨を決めて足す。metersPerUnitは、一番上の骨のキーにだけ掛ける単位の拡大。
+/// </summary>
+static void AppendAnimations(const aiScene* scene, const std::map<std::string, uint32_t>& nameToBone, float metersPerUnit, SkeletonData* skeleton) {
+	// 1秒あたりの刻みが書かれていないファイルに使う値。
+	static const double kDefaultTicksPerSecond = 25.0;
+
+	for (unsigned int i = 0; i < scene->mNumAnimations; i++) {
+		const aiAnimation* source = scene->mAnimations[i];
+		const double ticksPerSecond = source->mTicksPerSecond > 0.0 ? source->mTicksPerSecond : kDefaultTicksPerSecond;
+
+		AnimationData animation;
+		animation.name = source->mName.C_Str();
+		animation.duration = static_cast<float>(source->mDuration / ticksPerSecond);
+
+		for (unsigned int j = 0; j < source->mNumChannels; j++) {
+			const aiNodeAnim* channel = source->mChannels[j];
+			const auto found = nameToBone.find(channel->mNodeName.C_Str());
+			if (found == nameToBone.end()) {
+				continue;
+			}
+
+			// 単位の拡大は一番上の骨にだけ掛けてあるので、その骨を動かすキーにも同じ拡大を掛ける。
+			BoneTrack track;
+			track.boneIndex = found->second;
+			const float unitScale = track.boneIndex == 0 ? metersPerUnit : 1.0f;
+
+			for (unsigned int k = 0; k < channel->mNumPositionKeys; k++) {
+				const aiVectorKey& key = channel->mPositionKeys[k];
+				track.positions.push_back({static_cast<float>(key.mTime / ticksPerSecond), ConvertPosition(key.mValue) * unitScale});
+			}
+			for (unsigned int k = 0; k < channel->mNumRotationKeys; k++) {
+				const aiQuatKey& key = channel->mRotationKeys[k];
+				if (!track.rotations.empty() && IsInsertedFlipKey(track.rotations.back().value, ConvertRotation(key.mValue), key.mTime)) {
+					continue;
+				}
+				track.rotations.push_back({static_cast<float>(key.mTime / ticksPerSecond), ConvertRotation(key.mValue)});
+			}
+			for (unsigned int k = 0; k < channel->mNumScalingKeys; k++) {
+				const aiVectorKey& key = channel->mScalingKeys[k];
+				track.scales.push_back({static_cast<float>(key.mTime / ticksPerSecond), Vector3{key.mValue.x, key.mValue.y, key.mValue.z} * unitScale});
+			}
+			animation.tracks.push_back(track);
+		}
+		skeleton->animations.push_back(animation);
+	}
+}
+
+/// <summary>
 /// ノードとその子孫を、親が先に来る順で骨として足す。globalTransformsには、モデルの空間での行列を同じ並びで入れる。
 /// </summary>
 static void AppendBones(const aiNode* node, int32_t parentIndex, SkeletonData* skeleton, std::vector<Matrix4x4>* globalTransforms, std::map<const aiNode*, uint32_t>* nodeToBone, std::map<std::string, uint32_t>* nameToBone) {
@@ -64,6 +143,14 @@ static void AppendBones(const aiNode* node, int32_t parentIndex, SkeletonData* s
 	bone.name = node->mName.C_Str();
 	bone.parentIndex = parentIndex;
 	bone.localTransform = ConvertMatrix(node->mTransformation);
+
+	aiVector3D scale;
+	aiQuaternion rotation;
+	aiVector3D position;
+	node->mTransformation.Decompose(scale, rotation, position);
+	bone.bindPosition = ConvertPosition(position);
+	bone.bindRotation = ConvertRotation(rotation);
+	bone.bindScale = {scale.x, scale.y, scale.z};
 
 	// 行ベクトルに掛けるので、自分の行列の後に親の行列を掛ける。
 	Matrix4x4 globalTransform = bone.localTransform;
@@ -260,6 +347,9 @@ bool AssimpMeshLoader::Load(const std::filesystem::path& filePath, LoadedModelFi
 	const float metersPerUnit = GetMetersPerUnit(scene);
 	const Matrix4x4 unitScale = MakeScaleMatrix({metersPerUnit, metersPerUnit, metersPerUnit});
 	result->skeleton.bones[0].localTransform = result->skeleton.bones[0].localTransform * unitScale;
+	result->skeleton.bones[0].bindPosition = result->skeleton.bones[0].bindPosition * metersPerUnit;
+	result->skeleton.bones[0].bindScale = result->skeleton.bones[0].bindScale * metersPerUnit;
+	AppendAnimations(scene, nameToBone, metersPerUnit, &result->skeleton);
 	for (size_t i = 0; i < globalTransforms.size(); i++) {
 		globalTransforms[i] = globalTransforms[i] * unitScale;
 		result->skeleton.bones[i].inverseBindMatrix = Inverse(globalTransforms[i]);
