@@ -2,6 +2,7 @@
 
 #include "Core/Math/Matrix4x4.h"
 #include "Game/AimCamera.h"
+#include "Game/AmmoHud.h"
 #include "Game/AimSpread.h"
 #include "Game/CharacterAnimation.h"
 #include "Game/CrosshairHud.h"
@@ -9,6 +10,7 @@
 #include "Game/GameLayers.h"
 #include "Game/GameRule.h"
 #include "Game/Health.h"
+#include "Game/HealthHud.h"
 #include "Game/HiddenOutsideVision.h"
 #include "Game/PlayerController.h"
 #include "Game/PlayerVision.h"
@@ -26,6 +28,7 @@
 
 #include <array>
 #include <numbers>
+#include <vector>
 
 using namespace KujataEngine;
 
@@ -39,6 +42,7 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 		enemyModels_[i] = assets->LoadModel(kEnemyModelPaths[i]);
 	}
 	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
+	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
 	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
 	fireSound_ = assets->LoadSound(kFireSoundPath);
 
@@ -116,7 +120,7 @@ GameObject* GameScene::CreatePlayer() {
 	RigidbodyComponent* rigidbody = player->AddComponent<RigidbodyComponent>();
 	rigidbody->SetGravityScale(0.0f);
 
-	player->AddComponent<Health>(playerInitHP);
+	Health* health = player->AddComponent<Health>(playerInitHP);
 
 	Weapon* weapon = player->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
 	weapon->interval = playerFireInterval;
@@ -149,6 +153,8 @@ GameObject* GameScene::CreatePlayer() {
 	aimCamera->offset = cameraOffset;
 
 	CreateCrosshairHud(controller, weapon, recoil, cameraComponent);
+	CreateAmmoHud(weapon);
+	CreateHealthHud(health);
 	return player;
 }
 
@@ -192,8 +198,6 @@ SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrd
 }
 
 void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera) {
-	SpriteRenderer* ammoBack = CreateHudSprite(assets_->GetWhiteTexture(), 0);
-	SpriteRenderer* ammoFill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
 	std::array<SpriteRenderer*, CrosshairHud::kTickCount> ticks = {};
 	for (SpriteRenderer*& tick : ticks) {
 		tick = CreateHudSprite(assets_->GetWhiteTexture(), 2);
@@ -201,5 +205,23 @@ void GameScene::CreateCrosshairHud(PlayerController* player, Weapon* weapon, Rec
 	SpriteRenderer* dot = CreateHudSprite(assets_->GetWhiteTexture(), 2);
 
 	GameObject* hud = scene_->CreateGameObject();
-	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, ticks, dot, ammoBack, ammoFill);
+	hud->AddComponent<CrosshairHud>(player, weapon, recoil, camera, ticks, dot);
+}
+
+void GameScene::CreateAmmoHud(const Weapon* weapon) {
+	std::vector<SpriteRenderer*> bullets;
+	for (int i = 0; i < weapon->magazineSize; i++) {
+		bullets.push_back(CreateHudSprite(ammoTexture_, 0));
+	}
+
+	GameObject* hud = scene_->CreateGameObject();
+	hud->AddComponent<AmmoHud>(weapon, bullets);
+}
+
+void GameScene::CreateHealthHud(const Health* health) {
+	SpriteRenderer* back = CreateHudSprite(assets_->GetWhiteTexture(), 0);
+	SpriteRenderer* fill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
+
+	GameObject* hud = scene_->CreateGameObject();
+	hud->AddComponent<HealthHud>(health, back, fill);
 }

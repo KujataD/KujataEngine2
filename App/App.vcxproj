@@ -83,6 +83,8 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
   <ItemGroup>
     <ClCompile Include="DemoScene.cpp" />
     <ClCompile Include="Game\AimCamera.cpp" />
+    <ClCompile Include="Game\AmmoHud.cpp" />
+    <ClCompile Include="Game\HealthHud.cpp" />
     <ClCompile Include="Game\CrosshairHud.cpp" />
     <ClCompile Include="Game\AimSpread.cpp" />
     <ClCompile Include="Game\CharacterAnimation.cpp" />
@@ -106,6 +108,8 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
   <ItemGroup>
     <ClInclude Include="DemoScene.h" />
     <ClInclude Include="Game\AimCamera.h" />
+    <ClInclude Include="Game\AmmoHud.h" />
+    <ClInclude Include="Game\HealthHud.h" />
     <ClInclude Include="Game\CrosshairHud.h" />
     <ClInclude Include="Game\AimSpread.h" />
     <ClInclude Include="Game\CharacterAnimation.h" />

@@ -8,6 +8,7 @@
 #include "Interface/IWindow.h"
 #include "SceneGraph/Scene.h"
 
+class Health;
 class PlayerController;
 class Recoil;
 class Weapon;
@@ -58,7 +59,7 @@ public:
 	float playerBulletSpeed = 40.0f;
 
 	// 自機の銃の弾倉に入る弾の数と、リロードにかかる秒数。
-	int playerMagazineSize = 30;
+	int playerMagazineSize = 8;
 	float playerReloadSeconds = 1.6f;
 
 	// 自機と敵のモデルの大きさの倍率で、背が1くらいになる。
@@ -88,6 +89,9 @@ private:
 
 	// 自機のモデル。
 	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/FBX format/character-male-a.fbx";
+
+	// 残りの弾の表示に並べる、弾1発の画像。
+	static constexpr const char* kAmmoTexturePath = "Textures/handgun_ammo.png";
 
 	// 自機が撃つ音。
 	static constexpr const char* kFireSoundPath = "Sounds/Shot.mp3";
@@ -152,9 +156,19 @@ private:
 	KujataEngine::SpriteRenderer* CreateHudSprite(KujataEngine::TextureHandle texture, int sortingOrder);
 
 	/// <summary>
-	/// 照準と残りの弾のバーを置く。
+	/// 照準を置く。
 	/// </summary>
 	void CreateCrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera);
+
+	/// <summary>
+	/// 画面の右下に、弾倉の弾の数だけ弾の画像を並べる。
+	/// </summary>
+	void CreateAmmoHud(const Weapon* weapon);
+
+	/// <summary>
+	/// 画面の左下に、自機のHPのバーを置く。
+	/// </summary>
+	void CreateHealthHud(const Health* health);
 
 	// Buildの間だけ使う、物を置く先。
 	KujataEngine::Scene* scene_ = nullptr;
@@ -166,6 +180,7 @@ private:
 	KujataEngine::ModelHandles playerModel_;
 	KujataEngine::ModelHandles enemyModels_[kEnemyCount];
 	KujataEngine::TextureHandle floorTexture_;
+	KujataEngine::TextureHandle ammoTexture_;
 	KujataEngine::MeshHandle floorMesh_;
 	KujataEngine::SoundHandle fireSound_;
 };

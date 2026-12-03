@@ -15,7 +15,7 @@
 #include <array>
 
 /// <summary>
-/// 弾が散らばる円の縁に短い線を並べた照準を、反動でずれた狙いの先が映る画面の位置に貼り、横に残りの弾のバーを置く。
+/// 弾が散らばる円の縁に短い線を並べた照準を、反動でずれた狙いの先が映る画面の位置に貼る。
 /// 線はふだん上下左右の4本で、弾が当たったときだけ斜めの4本を一瞬出す。大きさと距離の単位は画面のピクセル。
 /// </summary>
 class CrosshairHud : public KujataEngine::Component {
@@ -26,7 +26,7 @@ public:
 	/// <summary>
 	/// 渡すスプライトは、それぞれ別のGameObjectに付いていて、このコンポーネントが毎フレーム動かす。ticksは上から時計回りに並べる。
 	/// </summary>
-	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera, const std::array<KujataEngine::SpriteRenderer*, kTickCount>& ticks, KujataEngine::SpriteRenderer* centerDot, KujataEngine::SpriteRenderer* ammoBack, KujataEngine::SpriteRenderer* ammoFill);
+	CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const KujataEngine::Camera* camera, const std::array<KujataEngine::SpriteRenderer*, kTickCount>& ticks, KujataEngine::SpriteRenderer* centerDot);
 
 	void Start() override;
 	void Update() override;
@@ -41,9 +41,6 @@ public:
 	// リロード中と、走って撃てないときの色。
 	KujataEngine::Vector4 blockedColor = {1.0f, 0.3f, 0.25f, 0.9f};
 
-	// 残りの弾のバーの、撃って空いた所の色。
-	KujataEngine::Vector4 ammoEmptyColor = {0.1f, 0.1f, 0.1f, 0.7f};
-
 	// 縁に並べる線の長さと太さ。
 	float tickLength = 12.0f;
 	float tickWidth = 5.0f;
@@ -57,13 +54,6 @@ public:
 
 	// 構えている間に出す、中心の点の大きさ。
 	float centerDotSize = 3.0f;
-
-	// 残りの弾のバーの、満タンのときの長さと太さ。
-	float ammoBarLength = 46.0f;
-	float ammoBarWidth = 4.0f;
-
-	// 線の外側から、残りの弾のバーまでの距離。
-	float ammoBarGap = 6.0f;
 
 private:
 	/// <summary>
@@ -94,8 +84,6 @@ private:
 	KujataEngine::ITime* time_ = nullptr;
 	std::array<KujataEngine::SpriteRenderer*, kTickCount> ticks_;
 	KujataEngine::SpriteRenderer* centerDot_;
-	KujataEngine::SpriteRenderer* ammoBack_;
-	KujataEngine::SpriteRenderer* ammoFill_;
 
 	// 前のフレームで見た、武器の弾が当たった数。
 	int lastHitCount_ = 0;

@@ -16,6 +16,12 @@ public:
 	bool IsAlive() const { return hp_ > 0; }
 	int GetHP() const { return hp_; }
 
+	/// <summary>
+	/// 作ったときのHPを、最大のHPとして返す。
+	/// </summary>
+	int GetMaxHP() const { return maxHp_; }
+
 private:
 	int hp_;
+	int maxHp_;
 };

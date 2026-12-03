@@ -9,7 +9,7 @@
 
 using namespace KujataEngine;
 
-CrosshairHud::CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera, const std::array<SpriteRenderer*, kTickCount>& ticks, SpriteRenderer* centerDot, SpriteRenderer* ammoBack, SpriteRenderer* ammoFill) {
+CrosshairHud::CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* recoil, const Camera* camera, const std::array<SpriteRenderer*, kTickCount>& ticks, SpriteRenderer* centerDot) {
 	player_ = player;
 	weapon_ = weapon;
 	recoil_ = recoil;
@@ -17,8 +17,6 @@ CrosshairHud::CrosshairHud(PlayerController* player, Weapon* weapon, Recoil* rec
 	ticks_ = ticks;
 	lastHitCount_ = weapon->GetHitCount();
 	centerDot_ = centerDot;
-	ammoBack_ = ammoBack;
-	ammoFill_ = ammoFill;
 }
 
 void CrosshairHud::Start() {
@@ -56,19 +54,6 @@ void CrosshairHud::Update() {
 	Vector4 dotColor = color;
 	dotColor.w = isAiming ? color.w : 0.0f;
 	PlaceSprite(centerDot_, center, {0.5f, 0.5f}, {centerDotSize, centerDotSize}, dotColor);
-
-	// バーは線の外の右に縦に置き、下の端から上へ伸ばす。画面はYが下向き。
-	const Vector2 barBottom = {center.x + ringRadius + tickLength + ammoBarGap, center.y + ammoBarLength * 0.5f};
-	const Vector2 bottomMiddle = {0.5f, 1.0f};
-	PlaceSprite(ammoBack_, barBottom, bottomMiddle, {ammoBarWidth, ammoBarLength}, ammoEmptyColor);
-
-	float ratio = weapon_->magazineSize > 0 ? static_cast<float>(weapon_->GetAmmo()) / static_cast<float>(weapon_->magazineSize) : 1.0f;
-	Vector4 fillColor = normalColor;
-	if (weapon_->IsReloading()) {
-		ratio = weapon_->GetReloadProgress();
-		fillColor = blockedColor;
-	}
-	PlaceSprite(ammoFill_, barBottom, bottomMiddle, {ammoBarWidth, ammoBarLength * ratio}, fillColor);
 }
 
 void CrosshairHud::SetVisible(bool isVisible) {
@@ -76,8 +61,6 @@ void CrosshairHud::SetVisible(bool isVisible) {
 		tick->GetOwner()->SetActive(isVisible);
 	}
 	centerDot_->GetOwner()->SetActive(isVisible);
-	ammoBack_->GetOwner()->SetActive(isVisible);
-	ammoFill_->GetOwner()->SetActive(isVisible);
 }
 
 void CrosshairHud::PlaceTicks(const Vector2& center, float ringRadius, const Vector4& color) {
