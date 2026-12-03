@@ -5,31 +5,41 @@
     <RootNamespace>Renderer</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ClInclude Include="Animator.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="DebugCamera.h" />
     <ClInclude Include="DirectionalLight.h" />
     <ClInclude Include="GpuAssetTable.h" />
     <ClInclude Include="MeshRenderer.h" />
+    <ClInclude Include="ObjectLighting.h" />
     <ClInclude Include="OpaquePass.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="RenderPassList.h" />
     <ClInclude Include="RenderQueue.h" />
     <ClInclude Include="RenderSystem.h" />
+    <ClInclude Include="SkeletonPose.h" />
+    <ClInclude Include="SkinnedMeshRenderer.h" />
+    <ClInclude Include="SkinnedPass.h" />
     <ClInclude Include="SpritePass.h" />
     <ClInclude Include="SpriteLayout.h" />
     <ClInclude Include="SpriteRenderer.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Animator.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="DebugCamera.cpp" />
     <ClCompile Include="DirectionalLight.cpp" />
     <ClCompile Include="GpuAssetTable.cpp" />
     <ClCompile Include="MeshRenderer.cpp" />
+    <ClCompile Include="ObjectLighting.cpp" />
     <ClCompile Include="OpaquePass.cpp" />
     <ClCompile Include="Renderer.cpp" />
     <ClCompile Include="RenderPassList.cpp" />
     <ClCompile Include="RenderQueue.cpp" />
     <ClCompile Include="RenderSystem.cpp" />
+    <ClCompile Include="SkeletonPose.cpp" />
+    <ClCompile Include="SkinnedMeshRenderer.cpp" />
+    <ClCompile Include="SkinnedPass.cpp" />
     <ClCompile Include="SpritePass.cpp" />
     <ClCompile Include="SpriteLayout.cpp" />
     <ClCompile Include="SpriteRenderer.cpp" />

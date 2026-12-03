@@ -4,6 +4,7 @@
 #include "Core/Math/Matrix4x4.h"
 #include "GraphicsKit/RootSignature.h"
 #include "Interface/AssetData.h"
+#include "ObjectLighting.h"
 
 #include <cstddef>
 #include <cstdio>
@@ -23,20 +24,6 @@ struct TransformData {
 	float padding[3];
 };
 static_assert(sizeof(TransformData) == 160, "TransformDataの大きさが変わったらObject3D.VS.hlslも直す。");
-
-// Object3D.PS.hlslのLightDataと並びを合わせ、HLSLの16バイトの区切りに合うように詰め物を入れる。
-struct LightData {
-	Vector3 direction;
-	float intensity;
-	Vector3 color;
-	float padding1;
-	Vector3 ambientColor;
-	float padding2;
-};
-static_assert(sizeof(LightData) == 48, "LightDataの大きさが変わったらObject3D.PS.hlslも直す。");
-
-// 光が当たらない面にも足す明るさ。
-static const Vector3 kAmbientColor = { 0.3f, 0.3f, 0.3f };
 
 // 1フレームに描ける物の数。
 static const UINT kMaxDrawCount = 1024;
@@ -83,15 +70,7 @@ void OpaquePass::Execute(const RenderContext& context) {
 	shaderResourceHeap_->Bind(list);
 	list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-	// 光がないフレームは強さを0のまま書くので、環境光だけで描かれる。
-	LightData lightData = {};
-	if (renderQueue_->HasDirectionalLight()) {
-		const DirectionalLightData& light = renderQueue_->GetDirectionalLight();
-		lightData.direction = light.direction;
-		lightData.color = light.color;
-		lightData.intensity = light.intensity;
-	}
-	lightData.ambientColor = kAmbientColor;
+	const LightData lightData = MakeLightData(*renderQueue_);
 	lightBuffer_.Write(0, &lightData);
 	lightBuffer_.Bind(list, kLightRootParameterIndex, 0);
 

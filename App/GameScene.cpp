@@ -3,6 +3,7 @@
 #include "Core/Math/Matrix4x4.h"
 #include "Game/AimCamera.h"
 #include "Game/AimSpread.h"
+#include "Game/CharacterAnimation.h"
 #include "Game/CrosshairHud.h"
 #include "Game/Enemy.h"
 #include "Game/GameLayers.h"
@@ -16,9 +17,11 @@
 #include "Game/Weapon.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/RigidbodyComponent.h"
+#include "Renderer/Animator.h"
 #include "Renderer/Camera.h"
 #include "Renderer/DirectionalLight.h"
 #include "Renderer/MeshRenderer.h"
+#include "Renderer/SkinnedMeshRenderer.h"
 #include "Renderer/SpriteRenderer.h"
 
 #include <array>
@@ -92,12 +95,17 @@ void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
 	wall->AddComponent<BoxColliderComponent>();
 }
 
+Animator* GameScene::AddAnimatedModel(GameObject* gameObject, const ModelHandles& model) {
+	SkinnedMeshRenderer* renderer = gameObject->AddComponent<SkinnedMeshRenderer>(model.mesh, model.texture);
+	return gameObject->AddComponent<Animator>(model.skeleton, renderer);
+}
+
 GameObject* GameScene::CreatePlayer() {
 	GameObject* player = scene_->CreateGameObject();
 	player->SetLayer(GameLayer::kPlayer);
 	player->GetTransform().translation_ = kPlayerPosition;
 	player->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
-	player->AddComponent<MeshRenderer>(playerModel_.mesh, playerModel_.texture);
+	Animator* animator = AddAnimatedModel(player, playerModel_);
 
 	BoxColliderComponent* collider = player->AddComponent<BoxColliderComponent>();
 	collider->SetCenter(kCharacterColliderCenter);
@@ -131,6 +139,9 @@ GameObject* GameScene::CreatePlayer() {
 
 	PlayerController* controller = player->AddComponent<PlayerController>(cameraComponent, weapon, spread, recoil);
 
+	// 動いた後の位置と状態でアニメーションを選ぶように、PlayerControllerの後に付ける。
+	player->AddComponent<CharacterAnimation>(animator, controller, recoil);
+
 	// 向きが決まった後で視界を出すように、PlayerControllerの後に付ける。
 	player->AddComponent<PlayerVision>(GameLayer::ToMask(GameLayer::kWall));
 
@@ -146,7 +157,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
 	enemy->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
-	MeshRenderer* renderer = enemy->AddComponent<MeshRenderer>(model.mesh, model.texture);
+	Animator* animator = AddAnimatedModel(enemy, model);
 
 	BoxColliderComponent* collider = enemy->AddComponent<BoxColliderComponent>();
 	collider->SetCenter(kCharacterColliderCenter);
@@ -168,8 +179,9 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
 	enemy->AddComponent<Enemy>(weapon, target, noiseSeed);
+	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemyInitHP);
-	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, renderer);
+	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());
 }
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {

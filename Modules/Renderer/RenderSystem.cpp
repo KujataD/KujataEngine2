@@ -42,6 +42,9 @@ void RenderSystem::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	opaquePass_.Initialize(gpu_, &passList_, resourcesDirectory, &renderQueue_, &gpuAssets_);
 	passList_.AddPass(&opaquePass_, RenderStage::Opaque, 0);
 
+	skinnedPass_.Initialize(gpu_, &passList_, resourcesDirectory, &renderQueue_, &gpuAssets_);
+	passList_.AddPass(&skinnedPass_, RenderStage::Opaque, 1);
+
 	spritePass_.Initialize(gpu_, &passList_, resourcesDirectory, &renderQueue_, &gpuAssets_);
 	passList_.AddPass(&spritePass_, RenderStage::Screen, 0);
 

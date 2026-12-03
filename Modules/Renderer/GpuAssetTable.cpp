@@ -57,6 +57,12 @@ void GpuAssetTable::CreateMeshes(ID3D12Device* device, IAssetLibrary* assets) {
 
 		meshes_[i].vertexBuffer.Initialize(device, mesh.vertices.data(), sizeof(MeshVertex), static_cast<UINT>(mesh.vertices.size()));
 		meshes_[i].indexBuffer.Initialize(device, mesh.indices.data(), static_cast<UINT>(mesh.indices.size()));
+
+		// 頂点と数がそろっていない重みは、範囲の外を読むので使わない。
+		if (!mesh.skins.empty() && mesh.skins.size() == mesh.vertices.size()) {
+			meshes_[i].skinBuffer.Initialize(device, mesh.skins.data(), sizeof(VertexSkin), static_cast<UINT>(mesh.skins.size()));
+			meshes_[i].hasSkin = true;
+		}
 	}
 }
 

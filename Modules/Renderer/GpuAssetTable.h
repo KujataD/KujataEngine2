@@ -17,6 +17,10 @@ namespace KujataEngine {
 struct GpuMesh {
 	VertexBuffer vertexBuffer;
 	IndexBuffer indexBuffer;
+
+	// 頂点ごとの骨と重みで、骨で動かすメッシュだけが持つ。
+	VertexBuffer skinBuffer;
+	bool hasSkin = false;
 };
 
 /// <summary>

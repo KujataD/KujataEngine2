@@ -79,6 +79,12 @@ public:
 	virtual void Submit(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit) = 0;
 
 	/// <summary>
+	/// 骨で動かすメッシュを描くように頼む。skinMatricesは、頂点を読み込んだときの位置から今の位置へ運ぶ行列で、骨の番号の順にboneCount個。
+	/// 呼んでいる間に写し取るので、呼んだ後で配列を変えてよい。
+	/// </summary>
+	virtual void SubmitSkinned(MeshHandle mesh, TextureHandle texture, const Matrix4x4& world, const Vector4& tint, bool isUnlit, const Matrix4x4* skinMatrices, uint32_t boneCount) = 0;
+
+	/// <summary>
 	/// 画面に貼る2Dの画像を描くように頼む。
 	/// </summary>
 	virtual void SubmitSprite(const SpriteData& sprite) = 0;
