@@ -23,8 +23,8 @@ void VertexBuffer::Initialize(ID3D12Device* device, const void* vertices, UINT v
 	view_.StrideInBytes = vertexSize;
 }
 
-void VertexBuffer::Bind(ID3D12GraphicsCommandList* list) {
-	list->IASetVertexBuffers(0, 1, &view_);
+void VertexBuffer::Bind(ID3D12GraphicsCommandList* list, UINT slot) {
+	list->IASetVertexBuffers(slot, 1, &view_);
 }
 
 } // namespace KujataEngine

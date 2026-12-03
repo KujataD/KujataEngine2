@@ -11,6 +11,7 @@
 #include "SpritePass.h"
 #include "RenderPassList.h"
 #include "RenderQueue.h"
+#include "SkinnedPass.h"
 
 namespace KujataEngine {
 
@@ -45,6 +46,7 @@ private:
 	RenderPassList passList_;
 
 	OpaquePass opaquePass_;
+	SkinnedPass skinnedPass_;
 
 	bool hasWarnedNoCamera_ = false;
 	bool hasWarnedNoLight_ = false;
