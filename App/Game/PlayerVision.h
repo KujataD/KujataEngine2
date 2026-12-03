@@ -2,6 +2,7 @@
 
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
+#include "Health.h"
 #include "Interface/ILineRenderer.h"
 #include "Interface/IPhysicsQuery.h"
 #include "SceneGraph/Component.h"
@@ -48,6 +49,11 @@ private:
 	static constexpr int kNearRayCount = 24;
 
 	/// <summary>
+	/// 同じGameObjectのHealthがなくなっていればtrueを返す。
+	/// </summary>
+	bool IsOwnerDead() const;
+
+	/// <summary>
 	/// 床の上の点が、今の視界に入っていればtrueを返す。
 	/// </summary>
 	bool IsPointVisible(const KujataEngine::Vector3& point) const;
@@ -70,4 +76,7 @@ private:
 	KujataEngine::IPhysicsQuery* physicsQuery_ = nullptr;
 	KujataEngine::ILineRenderer* lineRenderer_ = nullptr;
 	uint32_t blockLayerMask_;
+
+	// 同じGameObjectのHealthで、付いていなければnullptr。
+	const Health* health_ = nullptr;
 };

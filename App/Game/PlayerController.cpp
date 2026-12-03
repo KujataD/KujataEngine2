@@ -1,6 +1,8 @@
 #include "PlayerController.h"
 
 #include "Core/Math/Matrix4x4.h"
+#include "Physics/ColliderComponent.h"
+#include "Physics/RigidbodyComponent.h"
 #include "SceneGraph/GameObject.h"
 
 #include <algorithm>
@@ -49,9 +51,9 @@ void PlayerController::Start() {
 }
 
 void PlayerController::Update() {
-	// 消すとカメラや敵が持つ参照が切れるので、止めるだけにする。
+	// 消すとカメラや敵が持つ参照が切れ、止めると倒れる姿が見えないので、操作だけをやめる。
 	if (health_ != nullptr && !health_->IsAlive()) {
-		GetOwner()->SetActive(false);
+		StopOnDeath();
 		return;
 	}
 
@@ -119,6 +121,20 @@ void PlayerController::Update() {
 			spread_->AddShot();
 			wasFiring_ = true;
 		}
+	}
+}
+
+void PlayerController::StopOnDeath() {
+	isAiming_ = false;
+	isSprinting_ = false;
+
+	// リロードが進んで音が鳴らないように銃を止め、弾が当たらず押されないようにする。
+	weapon_->SetEnabled(false);
+	if (ColliderComponent* collider = GetOwner()->GetComponent<ColliderComponent>()) {
+		collider->SetEnabled(false);
+	}
+	if (RigidbodyComponent* rigidbody = GetOwner()->GetComponent<RigidbodyComponent>()) {
+		rigidbody->SetEnabled(false);
 	}
 }
 

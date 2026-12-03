@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Math/Vector3.h"
+#include "Health.h"
 #include "Interface/ITime.h"
 #include "PlayerController.h"
 #include "Recoil.h"
@@ -8,7 +9,7 @@
 #include "SceneGraph/Component.h"
 
 /// <summary>
-/// キャラクターの動きを見て、止まる・歩く・走る・構える・撃つのアニメーションを選ぶ。
+/// キャラクターの動きを見て、止まる・歩く・走る・構える・撃つのアニメーションを選び、HPがなくなったら倒れる。
 /// 動いているかは位置の変化から決めるので、自機にも敵にも使える。
 /// </summary>
 class CharacterAnimation : public KujataEngine::Component {
@@ -34,11 +35,15 @@ private:
 	static constexpr const char* kSprintAnimation = "sprint";
 	static constexpr const char* kAimAnimation = "holding-right";
 	static constexpr const char* kShootAnimation = "holding-right-shoot";
+	static constexpr const char* kDieAnimation = "die";
 
 	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::Animator* animator_;
 	const PlayerController* controller_;
 	const Recoil* recoil_;
+
+	// 同じGameObjectのHealthで、付いていなければnullptr。
+	const Health* health_ = nullptr;
 
 	// 前のフレームの位置で、速さを求めるのに使う。
 	KujataEngine::Vector3 previousPosition_ = {};

@@ -32,6 +32,7 @@ public:
 
 	bool IsAiming() const { return isAiming_; }
 	bool IsSprinting() const { return isSprinting_; }
+	bool IsDead() const { return health_ != nullptr && !health_->IsAlive(); }
 
 	/// <summary>
 	/// マウスが指す、自機と同じ高さの点を返す。
@@ -65,6 +66,11 @@ private:
 
 	// モデルの前の向きのずれで、単位はラジアン。
 	static constexpr float kModelYawOffset = 0.0f;
+
+	/// <summary>
+	/// 倒れたときに、銃と当たり判定を止める。
+	/// </summary>
+	void StopOnDeath();
 
 	/// <summary>
 	/// 見た目を指定の向きへ向ける。

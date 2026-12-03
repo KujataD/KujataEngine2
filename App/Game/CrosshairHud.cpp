@@ -35,7 +35,7 @@ void CrosshairHud::Update() {
 	const Vector3 aimPoint = recoil_->Apply(player_->GetAimPoint());
 	Vector2 center;
 	Vector2 ringEdge;
-	if (!player_->GetOwner()->IsActive() || !ProjectToScreen(aimPoint, &center) || !ProjectToScreen(aimPoint + Vector3{player_->GetSpreadRadius(), 0.0f, 0.0f}, &ringEdge)) {
+	if (player_->IsDead() || !ProjectToScreen(aimPoint, &center) || !ProjectToScreen(aimPoint + Vector3{player_->GetSpreadRadius(), 0.0f, 0.0f}, &ringEdge)) {
 		SetVisible(false);
 		return;
 	}

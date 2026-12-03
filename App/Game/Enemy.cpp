@@ -1,7 +1,8 @@
 #include "Enemy.h"
 
 #include "Core/Math/Noise.h"
-#include "Health.h"
+#include "Physics/ColliderComponent.h"
+#include "Physics/RigidbodyComponent.h"
 
 #include <cmath>
 
@@ -15,19 +16,21 @@ Enemy::Enemy(Weapon* weapon, GameObject* target, float noiseSeed) {
 
 void Enemy::Start() {
 	time_ = GetService<ITime>();
+
+	// 付ける順によらず見つかるように、全部付け終わった後で探す。
+	health_ = GetOwner()->GetComponent<Health>();
+	targetHealth_ = target_->GetComponent<Health>();
 }
 
 void Enemy::Update() {
 	GameObject* owner = GetOwner();
-	if (Health* health = owner->GetComponent<Health>()) {
-		if (!health->IsAlive()) {
-			owner->Destroy();
-			return;
-		}
+	if (health_ != nullptr && !health_->IsAlive()) {
+		UpdateDead();
+		return;
 	}
 
 	// 倒れた相手は止まっているので、動かず撃たない。
-	if (!target_->IsActive()) {
+	if (targetHealth_ != nullptr && !targetHealth_->IsAlive()) {
 		return;
 	}
 
@@ -47,6 +50,21 @@ void Enemy::Update() {
 
 	// Weaponの間隔ごとに撃ち続ける。
 	weapon_->TryFire(aimDirection);
+}
+
+void Enemy::UpdateDead() {
+	GameObject* owner = GetOwner();
+	if (ColliderComponent* collider = owner->GetComponent<ColliderComponent>()) {
+		collider->SetEnabled(false);
+	}
+	if (RigidbodyComponent* rigidbody = owner->GetComponent<RigidbodyComponent>()) {
+		rigidbody->SetEnabled(false);
+	}
+
+	deadSeconds_ += time_->GetDeltaTime();
+	if (deadSeconds_ >= corpseSeconds) {
+		owner->Destroy();
+	}
 }
 
 void Enemy::Move(const Vector3& aimDirection, float targetDistance) {

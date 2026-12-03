@@ -1,5 +1,6 @@
 #include "PlayerVision.h"
 
+#include "Health.h"
 #include "SceneGraph/GameObject.h"
 
 #include <cmath>
@@ -14,16 +15,17 @@ PlayerVision::PlayerVision(uint32_t blockLayerMask) {
 void PlayerVision::Start() {
 	physicsQuery_ = GetService<IPhysicsQuery>();
 	lineRenderer_ = GetService<ILineRenderer>();
+	health_ = GetOwner()->GetComponent<Health>();
 }
 
 void PlayerVision::Update() {
-	if (showsOutline && GetOwner()->IsActive()) {
+	if (showsOutline && !IsOwnerDead()) {
 		SubmitOutline();
 	}
 }
 
 bool PlayerVision::IsVisible(const Vector3& center, float radius) const {
-	if (!GetOwner()->IsActive()) {
+	if (IsOwnerDead()) {
 		return true;
 	}
 	if (IsPointVisible(center)) {
@@ -41,6 +43,10 @@ bool PlayerVision::IsVisible(const Vector3& center, float radius) const {
 	const Vector3 direction = toCenter * (1.0f / distance);
 	const Vector3 side = {direction.z, 0.0f, -direction.x};
 	return IsPointVisible(center + side * radius) || IsPointVisible(center - side * radius) || IsPointVisible(center - direction * radius);
+}
+
+bool PlayerVision::IsOwnerDead() const {
+	return health_ != nullptr && !health_->IsAlive();
 }
 
 bool PlayerVision::IsPointVisible(const Vector3& point) const {

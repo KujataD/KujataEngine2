@@ -12,11 +12,20 @@ CharacterAnimation::CharacterAnimation(Animator* animator, const PlayerControlle
 
 void CharacterAnimation::Start() {
 	time_ = GetService<ITime>();
+
+	// 付ける順によらず見つかるように、全部付け終わった後で探す。
+	health_ = GetOwner()->GetComponent<Health>();
 	previousPosition_ = GetOwner()->GetTransform().translation_;
 	animator_->Play(kIdleAnimation, true, 0.0f);
 }
 
 void CharacterAnimation::Update() {
+	// 倒れた後はほかを選ばず、最後の姿勢で止める。
+	if (health_ != nullptr && !health_->IsAlive()) {
+		animator_->Play(kDieAnimation, false, fadeSeconds);
+		return;
+	}
+
 	const Vector3 position = GetOwner()->GetTransform().translation_;
 	const float deltaTime = time_->GetDeltaTime();
 

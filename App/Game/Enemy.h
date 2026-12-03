@@ -1,13 +1,14 @@
 #pragma once
 
 #include "Core/Math/Vector3.h"
+#include "Health.h"
 #include "Interface/ITime.h"
 #include "SceneGraph/Component.h"
 #include "SceneGraph/GameObject.h"
 #include "Weapon.h"
 
 /// <summary>
-/// 狙う相手へ揺れながら近づいて撃ち続け、HPがなくなると消える敵。
+/// 狙う相手へ揺れながら近づいて撃ち続け、HPがなくなると倒れて、少し後に消える敵。
 /// </summary>
 class Enemy : public KujataEngine::Component {
 public:
@@ -34,6 +35,9 @@ public:
 	// 揺れの速さで、大きいほどせわしなく向きを変える。
 	float wanderFrequency = 0.5f;
 
+	// HPがなくなってから消えるまでの秒数で、倒れるアニメーションを見せる。
+	float corpseSeconds = 1.5f;
+
 private:
 	// 相手がこれより近いと向きが決まらない。
 	static constexpr float kMinAimDistance = 0.01f;
@@ -43,6 +47,11 @@ private:
 
 	// xとzを別の揺れにするために、ノイズの行を離す幅。
 	static constexpr float kAxisRowOffset = 100.0f;
+
+	/// <summary>
+	/// 当たらず押されないようにして、corpseSecondsが過ぎたら消す。
+	/// </summary>
+	void UpdateDead();
 
 	/// <summary>
 	/// 相手へ向かう速度とノイズの速度を足して、1回だけ動かす。
@@ -56,6 +65,13 @@ private:
 
 	// 動き始めてからの秒数で、ノイズの時間に使う。
 	float elapsedSeconds_ = 0.0f;
+
+	// 倒れてからの秒数。
+	float deadSeconds_ = 0.0f;
+
+	// 自分と相手のHealthで、付いていなければnullptr。
+	const Health* health_ = nullptr;
+	const Health* targetHealth_ = nullptr;
 
 	// 相手へ向かっている間はtrueで、止まる距離とまた向かう距離を分けるために覚える。
 	bool isChasing_ = true;
