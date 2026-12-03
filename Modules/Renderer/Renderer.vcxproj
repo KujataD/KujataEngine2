@@ -5,6 +5,7 @@
     <RootNamespace>Renderer</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ClInclude Include="Animator.h" />
     <ClInclude Include="Camera.h" />
     <ClInclude Include="DebugCamera.h" />
     <ClInclude Include="DirectionalLight.h" />
@@ -16,6 +17,7 @@
     <ClInclude Include="RenderPassList.h" />
     <ClInclude Include="RenderQueue.h" />
     <ClInclude Include="RenderSystem.h" />
+    <ClInclude Include="SkeletonPose.h" />
     <ClInclude Include="SkinnedMeshRenderer.h" />
     <ClInclude Include="SkinnedPass.h" />
     <ClInclude Include="SpritePass.h" />
@@ -23,6 +25,7 @@
     <ClInclude Include="SpriteRenderer.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="Animator.cpp" />
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="DebugCamera.cpp" />
     <ClCompile Include="DirectionalLight.cpp" />
@@ -34,6 +37,7 @@
     <ClCompile Include="RenderPassList.cpp" />
     <ClCompile Include="RenderQueue.cpp" />
     <ClCompile Include="RenderSystem.cpp" />
+    <ClCompile Include="SkeletonPose.cpp" />
     <ClCompile Include="SkinnedMeshRenderer.cpp" />
     <ClCompile Include="SkinnedPass.cpp" />
     <ClCompile Include="SpritePass.cpp" />
