@@ -5,6 +5,7 @@
     <ClCompile Include="Game\AimCamera.cpp" />
     <ClCompile Include="Game\CrosshairHud.cpp" />
     <ClCompile Include="Game\AimSpread.cpp" />
+    <ClCompile Include="Game\CharacterAnimation.cpp" />
     <ClCompile Include="Game\HiddenOutsideVision.cpp" />
     <ClCompile Include="Game\PlayerVision.cpp" />
     <ClCompile Include="Game\Recoil.cpp" />
@@ -25,6 +26,7 @@
     <ClInclude Include="Game\AimCamera.h" />
     <ClInclude Include="Game\CrosshairHud.h" />
     <ClInclude Include="Game\AimSpread.h" />
+    <ClInclude Include="Game\CharacterAnimation.h" />
     <ClInclude Include="Game\HiddenOutsideVision.h" />
     <ClInclude Include="Game\PlayerVision.h" />
     <ClInclude Include="Game\Recoil.h" />

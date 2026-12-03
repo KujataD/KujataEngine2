@@ -2,7 +2,6 @@
 
 #include "Physics/ColliderComponent.h"
 #include "PlayerVision.h"
-#include "Renderer/MeshRenderer.h"
 #include "SceneGraph/Component.h"
 
 /// <summary>
@@ -10,12 +9,15 @@
 /// </summary>
 class HiddenOutsideVision : public KujataEngine::Component {
 public:
-	HiddenOutsideVision(const PlayerVision* vision, const KujataEngine::ColliderComponent* collider, KujataEngine::MeshRenderer* renderer);
+	/// <summary>
+	/// rendererは見た目を描く部品で、視界の外にいる間は止める。
+	/// </summary>
+	HiddenOutsideVision(const PlayerVision* vision, const KujataEngine::ColliderComponent* collider, KujataEngine::Component* renderer);
 
 	void Update() override;
 
 private:
 	const PlayerVision* vision_;
 	const KujataEngine::ColliderComponent* collider_;
-	KujataEngine::MeshRenderer* renderer_;
+	KujataEngine::Component* renderer_;
 };

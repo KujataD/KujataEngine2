@@ -6,7 +6,7 @@
 
 using namespace KujataEngine;
 
-HiddenOutsideVision::HiddenOutsideVision(const PlayerVision* vision, const ColliderComponent* collider, MeshRenderer* renderer) {
+HiddenOutsideVision::HiddenOutsideVision(const PlayerVision* vision, const ColliderComponent* collider, Component* renderer) {
 	vision_ = vision;
 	collider_ = collider;
 	renderer_ = renderer;

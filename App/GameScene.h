@@ -16,6 +16,7 @@ class Recoil;
 class Weapon;
 
 namespace KujataEngine {
+class Animator;
 class Camera;
 class SpriteRenderer;
 }
@@ -141,6 +142,11 @@ private:
 	/// 自機を置き、カメラと照準も一緒に置いて、自機を返す。
 	/// </summary>
 	KujataEngine::GameObject* CreatePlayer();
+
+	/// <summary>
+	/// 骨で動かすモデルと、そのアニメーションを再生する部品をgameObjectに付け、再生する部品を返す。
+	/// </summary>
+	KujataEngine::Animator* AddAnimatedModel(KujataEngine::GameObject* gameObject, const KujataEngine::ModelHandles& model);
 
 	/// <summary>
 	/// 自機の弾とほかの敵に当たり、targetへ揺れながら近づいて撃つ敵を置く。
