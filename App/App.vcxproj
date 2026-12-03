@@ -115,10 +115,12 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\CharacterAnimation.h" />
     <ClInclude Include="Game\HiddenOutsideVision.h" />
     <ClInclude Include="Game\PlayerVision.h" />
+    <ClInclude Include="Game\PlayerSettings.h" />
     <ClInclude Include="Game\Recoil.h" />
     <ClInclude Include="Game\TiledBoxMesh.h" />
     <ClInclude Include="Game\Bullet.h" />
     <ClInclude Include="Game\Enemy.h" />
+    <ClInclude Include="Game\EnemySettings.h" />
     <ClInclude Include="Game\GameLayers.h" />
     <ClInclude Include="Game\GameRule.h" />
     <ClInclude Include="Game\Health.h" />

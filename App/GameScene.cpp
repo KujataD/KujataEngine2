@@ -115,22 +115,22 @@ GameObject* GameScene::CreatePlayer() {
 	Animator* animator = AddAnimatedModel(player, playerModel_);
 
 	BoxColliderComponent* collider = player->AddComponent<BoxColliderComponent>();
-	collider->SetCenter(kCharacterColliderCenter);
-	collider->SetSize(kCharacterColliderSize);
+	collider->SetCenter(playerSettings.colliderCenter);
+	collider->SetSize(playerSettings.colliderSize);
 	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kEnemyBullet) | GameLayer::ToMask(GameLayer::kWall));
 
 	// 壁から押し出されるようにRigidbodyを付け、床に当たり判定がないので重力は切る。
 	RigidbodyComponent* rigidbody = player->AddComponent<RigidbodyComponent>();
 	rigidbody->SetGravityScale(0.0f);
 
-	Health* health = player->AddComponent<Health>(playerInitHP);
+	Health* health = player->AddComponent<Health>(playerSettings.hp);
 
 	Weapon* weapon = player->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	weapon->interval = playerFireInterval;
-	weapon->bulletSpeed = playerBulletSpeed;
-	weapon->bulletDamage = playerBulletDamage;
-	weapon->magazineSize = playerMagazineSize;
-	weapon->reloadSeconds = playerReloadSeconds;
+	weapon->interval = playerSettings.fireInterval;
+	weapon->bulletSpeed = playerSettings.bulletSpeed;
+	weapon->bulletDamage = playerSettings.bulletDamage;
+	weapon->magazineSize = playerSettings.magazineSize;
+	weapon->reloadSeconds = playerSettings.reloadSeconds;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->fireSound = fireSound_;
 	weapon->reloadStartSound = reloadStartSound_;
@@ -148,6 +148,9 @@ GameObject* GameScene::CreatePlayer() {
 	Camera* cameraComponent = camera->AddComponent<Camera>();
 
 	PlayerController* controller = player->AddComponent<PlayerController>(cameraComponent, weapon, spread, recoil);
+	controller->moveSpeed = playerSettings.moveSpeed;
+	controller->aimingSpeedScale = playerSettings.aimingSpeedScale;
+	controller->sprintSpeedScale = playerSettings.sprintSpeedScale;
 
 	// 動いた後の位置と状態でアニメーションを選ぶように、PlayerControllerの後に付ける。
 	player->AddComponent<CharacterAnimation>(animator, controller, recoil);
@@ -172,8 +175,8 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	Animator* animator = AddAnimatedModel(enemy, model);
 
 	BoxColliderComponent* collider = enemy->AddComponent<BoxColliderComponent>();
-	collider->SetCenter(kCharacterColliderCenter);
-	collider->SetSize(kCharacterColliderSize);
+	collider->SetCenter(enemySettings.colliderCenter);
+	collider->SetSize(enemySettings.colliderSize);
 	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet) | GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall));
 
 	// 敵どうしが重ならないように押し出させ、床に当たり判定がないので重力は切る。
@@ -181,19 +184,25 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	rigidbody->SetGravityScale(0.0f);
 
 	Weapon* weapon = enemy->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	weapon->interval = enemyFireInterval;
-	weapon->bulletSpeed = enemyBulletSpeed;
-	weapon->bulletDamage = enemyBulletDamage;
-	weapon->bulletTint = enemyBulletTint;
+	weapon->interval = enemySettings.fireInterval;
+	weapon->bulletSpeed = enemySettings.bulletSpeed;
+	weapon->bulletDamage = enemySettings.bulletDamage;
+	weapon->bulletTint = enemySettings.bulletTint;
 	weapon->fireSound = fireSound_;
-	weapon->muzzleDistance = enemyMuzzleDistance;
+	weapon->muzzleDistance = enemySettings.muzzleDistance;
 	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
-	enemy->AddComponent<Enemy>(weapon, target, noiseSeed);
+	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, noiseSeed);
+	behavior->chaseSpeed = enemySettings.chaseSpeed;
+	behavior->keepDistance = enemySettings.keepDistance;
+	behavior->resumeMargin = enemySettings.resumeMargin;
+	behavior->wanderSpeed = enemySettings.wanderSpeed;
+	behavior->wanderFrequency = enemySettings.wanderFrequency;
+	behavior->corpseSeconds = enemySettings.corpseSeconds;
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
-	enemy->AddComponent<Health>(enemyInitHP);
+	enemy->AddComponent<Health>(enemySettings.hp);
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());
 }
 
