@@ -3,6 +3,7 @@
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
 #include "Game/EnemySettings.h"
+#include "Game/NavGrid.h"
 #include "Game/PlayerSettings.h"
 #include "Interface/AssetHandle.h"
 #include "Interface/IAssetLibrary.h"
@@ -52,6 +53,9 @@ public:
 
 	// 自機と敵のモデルの大きさの倍率で、背が1くらいになる。
 	float characterModelScale = 1.5f;
+
+	// 敵が壁を回り込む道順を調べるマスの一辺の長さ。
+	float navCellSize = 0.5f;
 
 	// 壁の色。
 	KujataEngine::Vector4 wallTint = {0.45f, 0.5f, 0.6f, 1.0f};
@@ -150,6 +154,9 @@ private:
 
 	KujataEngine::IAssetLibrary* assets_ = nullptr;
 	KujataEngine::IWindow* window_ = nullptr;
+
+	// 敵が道順を調べる、壁を書き込んだマス目。
+	NavGrid navGrid_;
 
 	// Setupで用意しておくアセット。
 	KujataEngine::ModelHandles playerModel_;

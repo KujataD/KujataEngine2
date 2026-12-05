@@ -2,20 +2,26 @@
 
 #include "Core/Math/Vector3.h"
 #include "Health.h"
+#include "Interface/IPhysicsQuery.h"
 #include "Interface/ITime.h"
+#include "NavGrid.h"
 #include "SceneGraph/Component.h"
 #include "SceneGraph/GameObject.h"
 #include "Weapon.h"
 
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
 /// <summary>
-/// 狙う相手へ揺れながら近づいて撃ち続け、HPがなくなると倒れて、少し後に消える敵。
+/// 狙う相手へ揺れながら近づいて撃ち続け、HPがなくなると倒れて、少し後に消える敵。相手が壁に隠れると、撃たずに壁を回り込んで追う。
 /// </summary>
 class Enemy : public KujataEngine::Component {
 public:
 	/// <summary>
-	/// noiseSeedを1より大きく離すと、敵ごとに別の揺れ方になる。
+	/// noiseSeedを1より大きく離すと、敵ごとに別の揺れ方になる。navGridは回り込む道順を調べるマス目。
 	/// </summary>
-	Enemy(Weapon* weapon, KujataEngine::GameObject* target, float noiseSeed);
+	Enemy(Weapon* weapon, KujataEngine::GameObject* target, const NavGrid* navGrid, float noiseSeed);
 
 	void Start() override;
 	void Update() override;
@@ -35,10 +41,20 @@ public:
 	// 揺れの速さで、大きいほどせわしなく向きを変える。
 	float wanderFrequency = 0.5f;
 
+	// 回り込んでいる間に、道順を調べ直す間隔の秒数。
+	float repathSeconds = 0.5f;
+
+	// 相手が見えるかを調べるときに、遮る物のLayerのマスクと、目の高さ。
+	uint32_t sightLayerMask = 0;
+	float eyeHeight = 0.5f;
+
 	// HPがなくなってから消えるまでの秒数で、倒れるアニメーションを見せる。
 	float corpseSeconds = 1.5f;
 
 private:
+	// 道順の点にこれより近づいたら、次の点へ向かう。
+	static constexpr float kArriveDistance = 0.1f;
+
 	// 相手がこれより近いと向きが決まらない。
 	static constexpr float kMinAimDistance = 0.01f;
 
@@ -58,7 +74,29 @@ private:
 	/// </summary>
 	void Move(const KujataEngine::Vector3& aimDirection, float targetDistance);
 
+	/// <summary>
+	/// 相手との間に遮る物がなければtrueを返す。
+	/// </summary>
+	bool HasSight() const;
+
+	/// <summary>
+	/// A*の道順に沿って相手へ1回だけ動かし、進んだ向きを返す。動かなければ長さ0を返す。
+	/// </summary>
+	KujataEngine::Vector3 MoveAlongPath();
+
+	/// <summary>
+	/// 見た目を指定の水平な向きへ向ける。
+	/// </summary>
+	void FaceTowards(const KujataEngine::Vector3& direction);
+
 	KujataEngine::ITime* time_ = nullptr;
+	KujataEngine::IPhysicsQuery* physicsQuery_ = nullptr;
+	const NavGrid* navGrid_;
+
+	// 今の道順と、次に向かう点の番号と、道順を調べ直すまでの秒数。
+	std::vector<KujataEngine::Vector3> path_;
+	size_t nextPathIndex_ = 0;
+	float repathRemainingSeconds_ = 0.0f;
 	Weapon* weapon_;
 	KujataEngine::GameObject* target_;
 	float noiseSeed_;

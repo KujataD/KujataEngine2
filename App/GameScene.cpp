@@ -65,6 +65,8 @@ void GameScene::Build(Scene* scene) {
 
 	CreateLight();
 	CreateFloor();
+	// 壁を置くとマス目にも書き込むので、先にマス目を作り直す。
+	navGrid_.Reset(floorSize, navCellSize);
 	for (int i = 0; i < kWallCount; i++) {
 		CreateWall(kWallPositions[i], kWallSizes[i]);
 	}
@@ -103,6 +105,9 @@ void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
 
 	// 動かない物なのでRigidbodyは付けず、当たった相手だけが押し出される。
 	wall->AddComponent<BoxColliderComponent>();
+
+	// 敵の横幅の半分だけ太らせて、道順が壁の角をかすめないようにする。
+	navGrid_.Block(position, size, enemySettings.colliderSize.x * 0.5f * characterModelScale);
 }
 
 Animator* GameScene::AddAnimatedModel(GameObject* gameObject, const ModelHandles& model) {
@@ -201,7 +206,9 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
-	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, noiseSeed);
+	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, noiseSeed);
+	behavior->repathSeconds = enemySettings.repathSeconds;
+	behavior->sightLayerMask = GameLayer::ToMask(GameLayer::kWall);
 	behavior->chaseSpeed = enemySettings.chaseSpeed;
 	behavior->keepDistance = enemySettings.keepDistance;
 	behavior->resumeMargin = enemySettings.resumeMargin;

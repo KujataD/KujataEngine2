@@ -4,18 +4,21 @@
 #include "Physics/ColliderComponent.h"
 #include "Physics/RigidbodyComponent.h"
 
+#include <algorithm>
 #include <cmath>
 
 using namespace KujataEngine;
 
-Enemy::Enemy(Weapon* weapon, GameObject* target, float noiseSeed) {
+Enemy::Enemy(Weapon* weapon, GameObject* target, const NavGrid* navGrid, float noiseSeed) {
 	weapon_ = weapon;
 	target_ = target;
+	navGrid_ = navGrid;
 	noiseSeed_ = noiseSeed;
 }
 
 void Enemy::Start() {
 	time_ = GetService<ITime>();
+	physicsQuery_ = GetService<IPhysicsQuery>();
 
 	// 付ける順によらず見つかるように、全部付け終わった後で探す。
 	health_ = GetOwner()->GetComponent<Health>();
@@ -43,13 +46,83 @@ void Enemy::Update() {
 	}
 	const Vector3 aimDirection = Normalize(toTarget);
 
+	// 相手が見えていて、近いか、まっすぐ歩いて行ければ、直接向かう。そうでなければ道順をたどる。
+	const bool hasSight = HasSight();
+	const bool isDirect = hasSight && (targetDistance <= keepDistance || navGrid_->IsStraightWalkable(owner->GetTransform().translation_, target_->GetTransform().translation_));
+	if (isDirect) {
+		// 次に隠れたときに、すぐ道順を調べるようにする。
+		path_.clear();
+		repathRemainingSeconds_ = 0.0f;
+		FaceTowards(aimDirection);
+		Move(aimDirection, targetDistance);
+	} else {
+		isChasing_ = true;
+		const Vector3 moveDirection = MoveAlongPath();
+		if (hasSight) {
+			FaceTowards(aimDirection);
+		} else if (Length(moveDirection) > 0.0f) {
+			FaceTowards(moveDirection);
+		}
+	}
+
+	// 見えている間は、Weaponの間隔ごとに撃ち続ける。
+	if (hasSight) {
+		weapon_->TryFire(target_->GetTransform().translation_);
+	}
+}
+
+bool Enemy::HasSight() const {
+	const Vector3 eye = GetOwner()->GetTransform().translation_ + Vector3{0.0f, eyeHeight, 0.0f};
+	Vector3 toTarget = target_->GetTransform().translation_ - GetOwner()->GetTransform().translation_;
+	toTarget.y = 0.0f;
+	const float distance = Length(toTarget);
+	if (distance < kMinAimDistance) {
+		return true;
+	}
+	return !physicsQuery_->Raycast(eye, toTarget * (1.0f / distance), distance, sightLayerMask, nullptr);
+}
+
+Vector3 Enemy::MoveAlongPath() {
+	const float deltaTime = time_->GetDeltaTime();
+	WorldTransform& transform = GetOwner()->GetTransform();
+	const Vector3 targetPosition = target_->GetTransform().translation_;
+
+	repathRemainingSeconds_ -= deltaTime;
+	if (repathRemainingSeconds_ <= 0.0f) {
+		repathRemainingSeconds_ = repathSeconds;
+		path_ = navGrid_->FindPath(transform.translation_, targetPosition);
+		nextPathIndex_ = 0;
+	}
+
+	// ジグザグに歩かないように、まっすぐ行ける先の点があれば手前の点を飛ばす。
+	while (nextPathIndex_ + 1 < path_.size() && navGrid_->IsStraightWalkable(transform.translation_, path_[nextPathIndex_ + 1])) {
+		nextPathIndex_++;
+	}
+
+	// 道順がないか使い切ったら、相手へ直接向かう。
+	Vector3 toDestination;
+	while (true) {
+		const bool hasPoint = nextPathIndex_ < path_.size();
+		toDestination = (hasPoint ? path_[nextPathIndex_] : targetPosition) - transform.translation_;
+		toDestination.y = 0.0f;
+		if (!hasPoint || Length(toDestination) > kArriveDistance) {
+			break;
+		}
+		nextPathIndex_++;
+	}
+
+	const float distance = Length(toDestination);
+	if (distance < kMinAimDistance) {
+		return {};
+	}
+	const Vector3 direction = toDestination * (1.0f / distance);
+	transform.translation_ += direction * std::min(chaseSpeed * deltaTime, distance);
+	return direction;
+}
+
+void Enemy::FaceTowards(const Vector3& direction) {
 	// Zの正の向きを0とした角度に、モデルのずれを足す。
-	owner->GetTransform().rotation_.y = std::atan2(aimDirection.x, aimDirection.z) + kModelYawOffset;
-
-	Move(aimDirection, targetDistance);
-
-	// Weaponの間隔ごとに撃ち続ける。
-	weapon_->TryFire(target_->GetTransform().translation_);
+	GetOwner()->GetTransform().rotation_.y = std::atan2(direction.x, direction.z) + kModelYawOffset;
 }
 
 void Enemy::UpdateDead() {

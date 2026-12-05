@@ -20,6 +20,7 @@
     <ClCompile Include="Game\PlayerController.cpp" />
     <ClCompile Include="Game\TitleRule.cpp" />
     <ClCompile Include="Game\Weapon.cpp" />
+    <ClCompile Include="Game\NavGrid.cpp" />
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="Rendering\VisionShadePass.cpp" />
     <ClCompile Include="Application.cpp" />
@@ -53,6 +54,7 @@
     <ClInclude Include="Game\SceneNames.h" />
     <ClInclude Include="Game\TitleRule.h" />
     <ClInclude Include="Game\Weapon.h" />
+    <ClInclude Include="Game\NavGrid.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="Rendering\VisionShadePass.h" />

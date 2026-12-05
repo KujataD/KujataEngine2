@@ -25,6 +25,9 @@ struct EnemySettings {
 	float wanderSpeed = 1.0f;
 	float wanderFrequency = 0.5f;
 
+	// 相手が壁に隠れて回り込む間に、道順を調べ直す間隔の秒数。
+	float repathSeconds = 0.5f;
+
 	// HPがなくなってから消えるまでの秒数。
 	float corpseSeconds = 1.5f;
 

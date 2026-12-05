@@ -1,0 +1,4 @@
+[submodule "externals/BahamutAI"]
+	path = externals/BahamutAI
+	url = https://github.com/KujataD/BahamutAIMiddleware
+	branch = main
