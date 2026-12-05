@@ -1,6 +1,7 @@
 #include "Weapon.h"
 
 #include "Bullet.h"
+#include "HeldModelRenderer.h"
 #include "Core/Math/Matrix4x4.h"
 #include "SceneGraph/GameObject.h"
 #include "SceneGraph/Scene.h"
@@ -17,6 +18,7 @@ Weapon::Weapon(MeshHandle bulletMesh, TextureHandle bulletTexture) {
 void Weapon::Start() {
 	time_ = GetService<ITime>();
 	audio_ = GetService<IAudio>();
+	physicsQuery_ = GetService<IPhysicsQuery>();
 
 	// 作った後で弾倉の大きさを変えられるように、全部付け終わってから詰める。
 	ammo_ = magazineSize;
@@ -40,7 +42,7 @@ void Weapon::Update() {
 	}
 }
 
-bool Weapon::TryFire(const Vector3& direction) {
+bool Weapon::TryFire(const Vector3& target) {
 	if (cooldownSeconds_ > 0.0f || IsReloading()) {
 		return false;
 	}
@@ -57,13 +59,47 @@ bool Weapon::TryFire(const Vector3& direction) {
 		ammo_--;
 	}
 
-	const Vector3 muzzleOffset = direction * muzzleDistance + Vector3{0.0f, muzzleHeight, 0.0f};
-
 	audio_->Play(fireSound, fireVolume);
 
+	Vector3 origin;
+	Vector3 direction;
+	AimFromMuzzle(target, &origin, &direction);
+	SpawnBullet(origin, direction);
+	return true;
+}
+
+void Weapon::AimFromMuzzle(const Vector3& target, Vector3* origin, Vector3* direction) const {
+	const Vector3 position = GetOwner()->GetTransform().translation_;
+	Vector3 muzzle = position;
+	gun->GetMuzzlePosition(&muzzle);
+
+	// 体の中心から銃口の高さで見て、銃口と狙う点がどちらにあるかを調べる。
+	const Vector3 center = {position.x, muzzle.y, position.z};
+	const Vector3 toMuzzle = muzzle - center;
+	Vector3 toTarget = target - center;
+	toTarget.y = 0.0f;
+
+	// 狙う点が銃口の近くか手前にあると、弾が横や後ろへ飛ぶので、体の中心から見た向きにする。
+	Vector3 aim = target - muzzle;
+	aim.y = 0.0f;
+	if (Length(toTarget) < Length({toMuzzle.x, 0.0f, toMuzzle.z}) + kMinMuzzleAimDistance) {
+		aim = toTarget;
+	}
+	*direction = Normalize(aim);
+	*origin = muzzle;
+
+	// 銃口が壁の向こうや相手の中へ出ていると素通りするので、体の中心との間に何かあれば、そこから出す。
+	const float reach = Length(toMuzzle);
+	RaycastHit hit;
+	if (reach > 0.0f && physicsQuery_->Raycast(center, toMuzzle * (1.0f / reach), reach, targetLayerMask, &hit)) {
+		*origin = hit.point;
+	}
+}
+
+void Weapon::SpawnBullet(const Vector3& origin, const Vector3& direction) {
 	GameObject* bullet = GetScene()->CreateGameObject();
 	bullet->SetLayer(bulletLayer);
-	bullet->GetTransform().translation_ = GetOwner()->GetTransform().translation_ + muzzleOffset;
+	bullet->GetTransform().translation_ = origin;
 	bullet->GetTransform().scale_ = {bulletScale, bulletScale, bulletScale};
 
 	// 光る弾なので、影の面が暗くならないように、光の計算をしない。
@@ -81,7 +117,6 @@ bool Weapon::TryFire(const Vector3& direction) {
 	bulletComponent->tracerColor = bulletTint;
 	bulletComponent->tracerWidth = bulletScale * tracerWidthRatio;
 	bulletComponent->hitCounter = hitCount_;
-	return true;
 }
 
 void Weapon::StartReload() {

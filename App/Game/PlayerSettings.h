@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Math/Vector3.h"
+#include "GunModel.h"
 
 /// <summary>
 /// 自機の調整項目で、GameSceneが自機の部品を作るときに渡す。
@@ -14,12 +15,15 @@ struct PlayerSettings {
 	float aimingSpeedScale = 0.5f;
 	float sprintSpeedScale = 1.7f;
 
-	// 銃の、弾と弾の間隔で、単位は秒。
-	float fireInterval = 0.12f;
+	// 手に持つ銃の見た目。
+	GunModel gun;
+
+	// 弾と弾の間隔で、単位は秒。
+	float fireInterval = 0.25f;
 
 	// 弾が1秒に進む距離と、1発で減らすHP。
 	float bulletSpeed = 40.0f;
-	int bulletDamage = 2;
+	int bulletDamage = 4;
 
 	// 弾倉に入る弾の数と、リロードにかかる秒数。
 	int magazineSize = 8;

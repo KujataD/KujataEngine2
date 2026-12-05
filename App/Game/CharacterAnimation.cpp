@@ -22,6 +22,7 @@ void CharacterAnimation::Start() {
 void CharacterAnimation::Update() {
 	// 倒れた後はほかを選ばず、最後の姿勢で止める。
 	if (health_ != nullptr && !health_->IsAlive()) {
+		animator_->ClearBoneOverride();
 		animator_->Play(kDieAnimation, false, fadeSeconds);
 		return;
 	}
@@ -51,4 +52,11 @@ void CharacterAnimation::Update() {
 		animation = kWalkAnimation;
 	}
 	animator_->Play(animation, true, fadeSeconds);
+
+	// 銃口から弾が出るように、止まる・歩くの間も、銃を持つ腕は構えたままにする。
+	if (animation == kIdleAnimation || animation == kWalkAnimation) {
+		animator_->SetBoneOverride(kGunArmBone, kAimAnimation);
+	} else {
+		animator_->ClearBoneOverride();
+	}
 }

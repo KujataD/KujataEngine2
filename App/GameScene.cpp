@@ -11,6 +11,7 @@
 #include "Game/GameRule.h"
 #include "Game/Health.h"
 #include "Game/HealthHud.h"
+#include "Game/HeldModelRenderer.h"
 #include "Game/HiddenOutsideVision.h"
 #include "Game/PlayerController.h"
 #include "Game/PlayerVision.h"
@@ -41,6 +42,8 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	for (int i = 0; i < kEnemyCount; i++) {
 		enemyModels_[i] = assets->LoadModel(kEnemyModelPaths[i]);
 	}
+	playerGunModel_ = assets->LoadModel(playerSettings.gun.path);
+	enemyGunModel_ = assets->LoadModel(enemySettings.gun.path);
 	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
 	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
 	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
@@ -131,7 +134,6 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->bulletDamage = playerSettings.bulletDamage;
 	weapon->magazineSize = playerSettings.magazineSize;
 	weapon->reloadSeconds = playerSettings.reloadSeconds;
-	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->fireSound = fireSound_;
 	weapon->reloadStartSound = reloadStartSound_;
 	weapon->reloadMidSound = reloadMidSound_;
@@ -141,6 +143,13 @@ GameObject* GameScene::CreatePlayer() {
 
 	AimSpread* spread = player->AddComponent<AimSpread>();
 	Recoil* recoil = player->AddComponent<Recoil>();
+
+	// 撃ち続けている扱いが次の弾まで続くように、弾の間隔より長くする。
+	recoil->firingSeconds = playerSettings.fireInterval + kFiringMarginSeconds;
+
+	HeldModelRenderer* held = player->AddComponent<HeldModelRenderer>(animator);
+	held->SetModel(playerGunModel_, playerSettings.gun);
+	weapon->gun = held;
 
 	// Updateは作った順なので、カメラの物は自機の後に作って追わせる。自機はカメラの行列でマウスの点を求めるので、カメラの部品を先に付ける。
 	GameObject* camera = scene_->CreateGameObject();
@@ -189,8 +198,6 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->bulletDamage = enemySettings.bulletDamage;
 	weapon->bulletTint = enemySettings.bulletTint;
 	weapon->fireSound = fireSound_;
-	weapon->muzzleDistance = enemySettings.muzzleDistance;
-	weapon->muzzleHeight = characterMuzzleHeight;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
@@ -204,6 +211,12 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemySettings.hp);
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());
+
+	// 銃も、体と一緒に視界の外では描かない。
+	HeldModelRenderer* held = enemy->AddComponent<HeldModelRenderer>(animator);
+	held->SetModel(enemyGunModel_, enemySettings.gun);
+	weapon->gun = held;
+	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, held);
 }
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {

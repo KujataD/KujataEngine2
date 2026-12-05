@@ -1,6 +1,7 @@
 #include "PlayerController.h"
 
 #include "Core/Math/Matrix4x4.h"
+#include "HeldModelRenderer.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/RigidbodyComponent.h"
 #include "SceneGraph/GameObject.h"
@@ -80,9 +81,13 @@ void PlayerController::Update() {
 		weapon_->StartReload();
 	}
 
+	// 弾は銃口の高さを飛ぶので、同じ高さでマウスの指す点を求めると、弾が画面の上でも照準を通る。
+	Vector3 muzzle = transform.translation_;
+	weapon_->gun->GetMuzzlePosition(&muzzle);
+
 	// 最小化中は狙えないので何もしない。
 	const Vector2 mousePosition = inputActions_->GetMousePosition();
-	if (!PickHorizontalPlane(mousePosition, transform.translation_.y, &aimPoint_)) {
+	if (!PickHorizontalPlane(mousePosition, muzzle.y, &aimPoint_)) {
 		return;
 	}
 
@@ -105,15 +110,23 @@ void PlayerController::Update() {
 	}
 	FaceTowards(Normalize(toAim));
 
+	// 撃てる間は、体の中心ではなく銃身の延長が照準を通るように向きを直す。走っている間は腕を振るので直さない。
+	float gunYaw = 0.0f;
+	if (!isSprinting_ && weapon_->gun->GetYawToAim(kickedAimPoint, &gunYaw)) {
+		transform.rotation_.y = gunYaw + kModelYawOffset;
+	}
+
 	// 押している間は、Weaponの間隔ごとに、散らばりの円の中の1点を通るように撃ち続ける。
 	if (!isSprinting_ && inputActions_->IsHeld(kFireAction)) {
-		Vector3 toTarget = spread_->PickPoint(kickedAimPoint, GetSpreadRadius()) - transform.translation_;
+		Vector3 target = spread_->PickPoint(kickedAimPoint, GetSpreadRadius());
+		Vector3 toTarget = target - transform.translation_;
 		toTarget.y = 0.0f;
 		if (Length(toTarget) < kMinAimDistance) {
 			toTarget = toAim;
+			target = kickedAimPoint;
 		}
 		const Vector3 fireDirection = Normalize(toTarget);
-		if (weapon_->TryFire(fireDirection)) {
+		if (weapon_->TryFire(target)) {
 			if (!recoil_->IsFiring()) {
 				burstStartMousePosition_ = mousePosition;
 			}

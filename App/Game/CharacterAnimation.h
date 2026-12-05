@@ -37,6 +37,9 @@ private:
 	static constexpr const char* kShootAnimation = "holding-right-shoot";
 	static constexpr const char* kDieAnimation = "die";
 
+	// 銃を持つ腕の骨の名前。
+	static constexpr const char* kGunArmBone = "arm-right";
+
 	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::Animator* animator_;
 	const PlayerController* controller_;

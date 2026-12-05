@@ -53,9 +53,6 @@ public:
 	// 自機と敵のモデルの大きさの倍率で、背が1くらいになる。
 	float characterModelScale = 1.5f;
 
-	// 足元から弾を出す高さで、自機と敵の体の真ん中に合わせる。
-	float characterMuzzleHeight = 0.5f;
-
 	// 壁の色。
 	KujataEngine::Vector4 wallTint = {0.45f, 0.5f, 0.6f, 1.0f};
 
@@ -86,6 +83,9 @@ private:
 	// 敵を置く位置と、敵ごとに別の揺れ方にするノイズの種。
 	static constexpr KujataEngine::Vector3 kEnemyPositions[kEnemyCount] = {{-2.5f, 0.0f, 4.0f}, {0.0f, 0.0f, 4.0f}, {2.5f, 0.0f, 4.0f}};
 	static constexpr float kEnemyNoiseSeeds[kEnemyCount] = {0.0f, -10.0f, 10.0f};
+
+	// 撃ち続けている扱いをやめるまでの秒数にするときに、自機の弾の間隔へ足す秒数。
+	static constexpr float kFiringMarginSeconds = 0.1f;
 
 	// 壁の中心の位置と大きさで、床の上に立つように中心の高さを大きさの半分にする。
 	static constexpr int kWallCount = 3;
@@ -154,6 +154,8 @@ private:
 	// Setupで用意しておくアセット。
 	KujataEngine::ModelHandles playerModel_;
 	KujataEngine::ModelHandles enemyModels_[kEnemyCount];
+	KujataEngine::ModelHandles playerGunModel_;
+	KujataEngine::ModelHandles enemyGunModel_;
 	KujataEngine::TextureHandle floorTexture_;
 	KujataEngine::TextureHandle ammoTexture_;
 	KujataEngine::MeshHandle floorMesh_;

@@ -5,6 +5,7 @@
     <ClCompile Include="Game\AimCamera.cpp" />
     <ClCompile Include="Game\AmmoHud.cpp" />
     <ClCompile Include="Game\HealthHud.cpp" />
+    <ClCompile Include="Game\HeldModelRenderer.cpp" />
     <ClCompile Include="Game\CrosshairHud.cpp" />
     <ClCompile Include="Game\AimSpread.cpp" />
     <ClCompile Include="Game\CharacterAnimation.cpp" />
@@ -31,6 +32,8 @@
     <ClInclude Include="Game\AimCamera.h" />
     <ClInclude Include="Game\AmmoHud.h" />
     <ClInclude Include="Game\HealthHud.h" />
+    <ClInclude Include="Game\GunModel.h" />
+    <ClInclude Include="Game\HeldModelRenderer.h" />
     <ClInclude Include="Game\CrosshairHud.h" />
     <ClInclude Include="Game\AimSpread.h" />
     <ClInclude Include="Game\CharacterAnimation.h" />

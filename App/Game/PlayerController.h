@@ -35,7 +35,7 @@ public:
 	bool IsDead() const { return health_ != nullptr && !health_->IsAlive(); }
 
 	/// <summary>
-	/// マウスが指す、自機と同じ高さの点を返す。
+	/// マウスが指す、銃口と同じ高さの点を返す。
 	/// </summary>
 	const KujataEngine::Vector3& GetAimPoint() const { return aimPoint_; }
 

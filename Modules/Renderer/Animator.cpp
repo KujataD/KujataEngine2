@@ -49,8 +49,44 @@ void Animator::Update() {
 		lastPoses_ = sampledPoses_;
 	}
 
+	if (overrideBoneIndex_ != kNoBone) {
+		SampleAnimation(skeleton, skeleton.animations[overrideAnimationIndex_], 0.0f, &overridePoses_);
+		lastPoses_[overrideBoneIndex_] = overridePoses_[overrideBoneIndex_];
+	}
+
 	ComputeSkinMatrices(skeleton, lastPoses_, &skinMatrices_);
 	renderer_->SetSkinMatrices(skinMatrices_);
+}
+
+bool Animator::GetBoneSkinMatrix(const std::string& boneName, Matrix4x4* matrix) const {
+	if (assets_ == nullptr) {
+		return false;
+	}
+
+	const SkeletonData& skeleton = assets_->GetSkeletonData(skeleton_);
+	for (size_t i = 0; i < skeleton.bones.size() && i < skinMatrices_.size(); i++) {
+		if (skeleton.bones[i].name == boneName) {
+			*matrix = skinMatrices_[i];
+			return true;
+		}
+	}
+	return false;
+}
+
+void Animator::SetBoneOverride(const std::string& boneName, const std::string& animationName) {
+	const SkeletonData& skeleton = assets_->GetSkeletonData(skeleton_);
+	overrideBoneIndex_ = kNoBone;
+	for (size_t i = 0; i < skeleton.animations.size(); i++) {
+		if (skeleton.animations[i].name != animationName) {
+			continue;
+		}
+		overrideAnimationIndex_ = static_cast<int>(i);
+		for (size_t bone = 0; bone < skeleton.bones.size(); bone++) {
+			if (skeleton.bones[bone].name == boneName) {
+				overrideBoneIndex_ = static_cast<int>(bone);
+			}
+		}
+	}
 }
 
 void Animator::Play(const std::string& name, bool isLooping, float fadeSeconds) {

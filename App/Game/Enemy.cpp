@@ -49,7 +49,7 @@ void Enemy::Update() {
 	Move(aimDirection, targetDistance);
 
 	// Weaponの間隔ごとに撃ち続ける。
-	weapon_->TryFire(aimDirection);
+	weapon_->TryFire(target_->GetTransform().translation_);
 }
 
 void Enemy::UpdateDead() {

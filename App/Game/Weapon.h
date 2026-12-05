@@ -5,10 +5,13 @@
 #include "SceneGraph/Component.h"
 #include "Interface/AssetHandle.h"
 #include "Interface/IAudio.h"
+#include "Interface/IPhysicsQuery.h"
 #include "Interface/ITime.h"
 
 #include <cstdint>
 #include <memory>
+
+class HeldModelRenderer;
 
 /// <summary>
 /// 決まった間隔で弾を撃ち、弾倉が空になったらリロードする部品。
@@ -21,9 +24,9 @@ public:
 	void Update() override;
 
 	/// <summary>
-	/// 間隔が空いていて弾が残っていれば指定の向きへ弾を撃ち、trueを返す。空なら代わりにリロードを始める。
+	/// 間隔が空いていて弾が残っていれば、銃口から指定の点の方へ水平に弾を撃ち、trueを返す。空なら代わりにリロードを始める。
 	/// </summary>
-	bool TryFire(const KujataEngine::Vector3& direction);
+	bool TryFire(const KujataEngine::Vector3& target);
 
 	/// <summary>
 	/// 弾倉が満タンでなく、リロード中でもなければリロードを始める。
@@ -68,11 +71,8 @@ public:
 	// 光の筋の太さで、弾の大きさに掛ける割合。弾からはみ出さないように1以下にする。
 	float tracerWidthRatio = 0.8f;
 
-	// 持ち主の中心から、弾を出す位置までの距離。
-	float muzzleDistance = 0.4f;
-
-	// 持ち主の位置から、弾を出す位置までの高さ。
-	float muzzleHeight = 0.0f;
+	// 弾を出す銃で、必ず指定する。
+	const HeldModelRenderer* gun = nullptr;
 
 	// 弾のLayerと、弾が当たる相手のLayerのマスク。
 	uint32_t bulletLayer = 0;
@@ -96,8 +96,22 @@ public:
 	float reloadVolume = 0.3f;
 
 private:
+	// 狙う点が銃口からこれより近いと、銃口からでは向きが乱れる。
+	static constexpr float kMinMuzzleAimDistance = 0.3f;
+
+	/// <summary>
+	/// originから指定の向きへ飛ぶ弾を1発置く。
+	/// </summary>
+	void SpawnBullet(const KujataEngine::Vector3& origin, const KujataEngine::Vector3& direction);
+
+	/// <summary>
+	/// 弾を出す位置と向きを求める。銃口が壁や相手にめり込んでいるときは、その手前の面を位置にする。
+	/// </summary>
+	void AimFromMuzzle(const KujataEngine::Vector3& target, KujataEngine::Vector3* origin, KujataEngine::Vector3* direction) const;
+
 	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::IAudio* audio_ = nullptr;
+	KujataEngine::IPhysicsQuery* physicsQuery_ = nullptr;
 	KujataEngine::MeshHandle bulletMesh_;
 	KujataEngine::TextureHandle bulletTexture_;
 

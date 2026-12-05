@@ -2,11 +2,15 @@
 
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
+#include "GunModel.h"
 
 /// <summary>
 /// 敵の調整項目で、GameSceneが敵の部品を作るときに渡す。
 /// </summary>
 struct EnemySettings {
+	// 手に持たせる銃の見た目。
+	GunModel gun;
+
 	// 最初のHP。
 	int hp = 10;
 
@@ -33,9 +37,6 @@ struct EnemySettings {
 
 	// 弾の色。
 	KujataEngine::Vector4 bulletTint = {0.6f, 0.3f, 1.0f, 1.0f};
-
-	// 中心から弾を出す位置までの距離で、当たり判定の箱の外に出す。
-	float muzzleDistance = 0.7f;
 
 	// 当たり判定の箱の中心と大きさで、足元を原点としたモデルの長さ。
 	KujataEngine::Vector3 colliderCenter = {0.0f, 0.33f, 0.03f};
