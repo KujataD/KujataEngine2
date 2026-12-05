@@ -19,6 +19,7 @@ Enemy::Enemy(Weapon* weapon, GameObject* target, const NavGrid* navGrid, float n
 void Enemy::Start() {
 	time_ = GetService<ITime>();
 	physicsQuery_ = GetService<IPhysicsQuery>();
+	lineRenderer_ = GetService<ILineRenderer>();
 
 	// 付ける順によらず見つかるように、全部付け終わった後で探す。
 	health_ = GetOwner()->GetComponent<Health>();
@@ -34,6 +35,13 @@ void Enemy::Update() {
 
 	// 倒れた相手は止まっているので、動かず撃たない。
 	if (targetHealth_ != nullptr && !targetHealth_->IsAlive()) {
+		return;
+	}
+
+	if (showsPath) {
+		SubmitPathLines();
+	}
+	if (isFrozen) {
 		return;
 	}
 
@@ -68,6 +76,17 @@ void Enemy::Update() {
 	// 見えている間は、Weaponの間隔ごとに撃ち続ける。
 	if (hasSight) {
 		weapon_->TryFire(target_->GetTransform().translation_);
+	}
+}
+
+void Enemy::SubmitPathLines() const {
+	// 床に埋もれないように、少し浮かせて出す。
+	const Vector3 lift = {0.0f, 0.1f, 0.0f};
+	Vector3 start = GetOwner()->GetTransform().translation_ + lift;
+	for (size_t i = nextPathIndex_; i < path_.size(); i++) {
+		const Vector3 end = path_[i] + lift;
+		lineRenderer_->SubmitLine(start, end, {0.2f, 1.0f, 0.3f, 1.0f}, false);
+		start = end;
 	}
 }
 

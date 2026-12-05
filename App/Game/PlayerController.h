@@ -53,6 +53,9 @@ public:
 	// 走っている間に速さへ掛ける割合。
 	float sprintSpeedScale = 1.7f;
 
+	// trueの間はマウスのボタンで撃たず構えず、調整パネルを触っている間に使う。
+	bool ignoresMouseButtons = false;
+
 private:
 	// アクションの名前。
 	static constexpr const char* kMoveAction = "Move";

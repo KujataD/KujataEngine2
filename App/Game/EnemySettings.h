@@ -5,7 +5,7 @@
 #include "GunModel.h"
 
 /// <summary>
-/// 敵の調整項目で、GameSceneが敵の部品を作るときに渡す。
+/// 敵の調整項目で、GameSceneが敵の部品へ写す。
 /// </summary>
 struct EnemySettings {
 	// 手に持たせる銃の見た目。

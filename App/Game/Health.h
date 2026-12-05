@@ -6,6 +6,9 @@ public:
 	explicit Health(int hp);
 
 	void Damage(int damage) {
+		if (isInvincible) {
+			return;
+		}
 		hp_ -= damage > 0 ? damage : 0;
 
 		if (hp_ < 0) {
@@ -20,6 +23,9 @@ public:
 	/// 作ったときのHPを、最大のHPとして返す。
 	/// </summary>
 	int GetMaxHP() const { return maxHp_; }
+
+	// trueの間はHPが減らず、作っている間の確かめに使う。
+	bool isInvincible = false;
 
 private:
 	int hp_;

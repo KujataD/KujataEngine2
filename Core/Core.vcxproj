@@ -60,6 +60,7 @@
     <ClInclude Include="include\Core\Geometry\Intersection.h" />
     <ClInclude Include="include\Core\Geometry\Segment.h" />
     <ClInclude Include="include\Core\IModule.h" />
+    <ClInclude Include="include\Core\Json\JsonFile.h" />
     <ClInclude Include="include\Core\Math\Angle.h" />
     <ClInclude Include="include\Core\Math\Easing.h" />
     <ClInclude Include="include\Core\Math\Interpolation.h" />
@@ -79,6 +80,7 @@
     <ClCompile Include="src\FrameLoop.cpp" />
     <ClCompile Include="src\Geometry\Intersection.cpp" />
     <ClCompile Include="src\Geometry\Segment.cpp" />
+    <ClCompile Include="src\Json\JsonFile.cpp" />
     <ClCompile Include="src\Math\Angle.cpp" />
     <ClCompile Include="src\Math\Easing.cpp" />
     <ClCompile Include="src\Math\Interpolation.cpp" />

@@ -2,6 +2,7 @@
 
 #include "Core/Math/Vector3.h"
 #include "Health.h"
+#include "Interface/ILineRenderer.h"
 #include "Interface/IPhysicsQuery.h"
 #include "Interface/ITime.h"
 #include "NavGrid.h"
@@ -51,6 +52,10 @@ public:
 	// HPがなくなってから消えるまでの秒数で、倒れるアニメーションを見せる。
 	float corpseSeconds = 1.5f;
 
+	// trueの間は動かず撃たない。道順の線を出すかどうか。どちらも作っている間の確かめに使う。
+	bool isFrozen = false;
+	bool showsPath = false;
+
 private:
 	// 道順の点にこれより近づいたら、次の点へ向かう。
 	static constexpr float kArriveDistance = 0.1f;
@@ -63,6 +68,11 @@ private:
 
 	// xとzを別の揺れにするために、ノイズの行を離す幅。
 	static constexpr float kAxisRowOffset = 100.0f;
+
+	/// <summary>
+	/// 今の道順の残りを線で出す。
+	/// </summary>
+	void SubmitPathLines() const;
 
 	/// <summary>
 	/// 当たらず押されないようにして、corpseSecondsが過ぎたら消す。
@@ -91,6 +101,7 @@ private:
 
 	KujataEngine::ITime* time_ = nullptr;
 	KujataEngine::IPhysicsQuery* physicsQuery_ = nullptr;
+	KujataEngine::ILineRenderer* lineRenderer_ = nullptr;
 	const NavGrid* navGrid_;
 
 	// 今の道順と、次に向かう点の番号と、道順を調べ直すまでの秒数。

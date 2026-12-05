@@ -63,7 +63,7 @@ void PlayerController::Update() {
 	// 2軸の上を奥にして、床の上を動く。
 	const Vector2 move = inputActions_->GetAxis2D(kMoveAction);
 	const float moveRatio = Length(Vector3{move.x, 0.0f, move.y});
-	isAiming_ = inputActions_->IsHeld(kAimAction);
+	isAiming_ = !ignoresMouseButtons && inputActions_->IsHeld(kAimAction);
 	spread_->SetAiming(isAiming_);
 	isSprinting_ = inputActions_->IsHeld(kSprintAction) && !isAiming_ && moveRatio > 0.0f;
 
@@ -117,7 +117,7 @@ void PlayerController::Update() {
 	}
 
 	// 押している間は、Weaponの間隔ごとに、散らばりの円の中の1点を通るように撃ち続ける。
-	if (!isSprinting_ && inputActions_->IsHeld(kFireAction)) {
+	if (!isSprinting_ && !ignoresMouseButtons && inputActions_->IsHeld(kFireAction)) {
 		Vector3 target = spread_->PickPoint(kickedAimPoint, GetSpreadRadius());
 		Vector3 toTarget = target - transform.translation_;
 		toTarget.y = 0.0f;

@@ -16,7 +16,10 @@
 #include "Game/PlayerController.h"
 #include "Game/PlayerVision.h"
 #include "Game/Recoil.h"
+#include "Game/SettingsFile.h"
+#include "Game/SettingsSync.h"
 #include "Game/TiledBoxMesh.h"
+#include "Game/TuningPanel.h"
 #include "Game/Weapon.h"
 #include "Physics/ColliderComponent.h"
 #include "Physics/RigidbodyComponent.h"
@@ -28,6 +31,8 @@
 #include "Renderer/SpriteRenderer.h"
 
 #include <array>
+#include <cstdio>
+#include <filesystem>
 #include <numbers>
 #include <vector>
 
@@ -36,6 +41,13 @@ using namespace KujataEngine;
 void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindow* window) {
 	assets_ = assets;
 	window_ = window;
+
+	// 保存した調整があれば、アセットを使う前に読む。ファイルがなければ、コードの値のまま始める。
+	settingsFilePath_ = assets->GetDataDirectory() / kSettingsPath;
+	std::string error;
+	if (std::filesystem::exists(settingsFilePath_) && !LoadSettings(settingsFilePath_, &playerSettings, &enemySettings, &gameSettings, &error)) {
+		printf("調整のファイルを読めないので、コードの値を使います: %s\n", error.c_str());
+	}
 
 	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読み、コードで作るメッシュもここで足す。
 	playerModel_ = assets->LoadModel(kPlayerModelPath);
@@ -63,10 +75,13 @@ void GameScene::Build(Scene* scene) {
 	// マウスの位置は照準の画像で見せるので、OSのカーソルは隠す。
 	window_->SetCursorVisible(false);
 
+	// 書き換えた値がそのフレームのうちに効くように、調整パネルはほかの物より先に置く。
+	CreateTuningPanel();
+
 	CreateLight();
 	CreateFloor();
 	// 壁を置くとマス目にも書き込むので、先にマス目を作り直す。
-	navGrid_.Reset(floorSize, navCellSize);
+	navGrid_.Reset(floorSize, gameSettings.navCellSize);
 	for (int i = 0; i < kWallCount; i++) {
 		CreateWall(kWallPositions[i], kWallSizes[i]);
 	}
@@ -80,6 +95,11 @@ void GameScene::Build(Scene* scene) {
 
 	GameObject* gameRule = scene_->CreateGameObject();
 	gameRule->AddComponent<GameRule>(player->GetComponent<Health>());
+}
+
+void GameScene::CreateTuningPanel() {
+	GameObject* panel = scene_->CreateGameObject();
+	panel->AddComponent<TuningPanel>(&playerSettings, &enemySettings, &gameSettings, &debugSettings, settingsFilePath_);
 }
 
 void GameScene::CreateLight() {
@@ -101,13 +121,13 @@ void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
 	wall->GetTransform().scale_ = size;
 
 	MeshRenderer* renderer = wall->AddComponent<MeshRenderer>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	renderer->tint = wallTint;
+	renderer->tint = gameSettings.wallTint;
 
 	// 動かない物なのでRigidbodyは付けず、当たった相手だけが押し出される。
 	wall->AddComponent<BoxColliderComponent>();
 
 	// 敵の横幅の半分だけ太らせて、道順が壁の角をかすめないようにする。
-	navGrid_.Block(position, size, enemySettings.colliderSize.x * 0.5f * characterModelScale);
+	navGrid_.Block(position, size, enemySettings.colliderSize.x * 0.5f * gameSettings.characterModelScale);
 }
 
 Animator* GameScene::AddAnimatedModel(GameObject* gameObject, const ModelHandles& model) {
@@ -119,7 +139,9 @@ GameObject* GameScene::CreatePlayer() {
 	GameObject* player = scene_->CreateGameObject();
 	player->SetLayer(GameLayer::kPlayer);
 	player->GetTransform().translation_ = kPlayerPosition;
-	player->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
+	const float scale = gameSettings.characterModelScale;
+	player->GetTransform().scale_ = {scale, scale, scale};
+	SettingsSync* sync = player->AddComponent<SettingsSync>();
 	Animator* animator = AddAnimatedModel(player, playerModel_);
 
 	BoxColliderComponent* collider = player->AddComponent<BoxColliderComponent>();
@@ -134,11 +156,7 @@ GameObject* GameScene::CreatePlayer() {
 	Health* health = player->AddComponent<Health>(playerSettings.hp);
 
 	Weapon* weapon = player->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	weapon->interval = playerSettings.fireInterval;
-	weapon->bulletSpeed = playerSettings.bulletSpeed;
-	weapon->bulletDamage = playerSettings.bulletDamage;
 	weapon->magazineSize = playerSettings.magazineSize;
-	weapon->reloadSeconds = playerSettings.reloadSeconds;
 	weapon->fireSound = fireSound_;
 	weapon->reloadStartSound = reloadStartSound_;
 	weapon->reloadMidSound = reloadMidSound_;
@@ -149,11 +167,7 @@ GameObject* GameScene::CreatePlayer() {
 	AimSpread* spread = player->AddComponent<AimSpread>();
 	Recoil* recoil = player->AddComponent<Recoil>();
 
-	// 撃ち続けている扱いが次の弾まで続くように、弾の間隔より長くする。
-	recoil->firingSeconds = playerSettings.fireInterval + kFiringMarginSeconds;
-
 	HeldModelRenderer* held = player->AddComponent<HeldModelRenderer>(animator);
-	held->SetModel(playerGunModel_, playerSettings.gun);
 	weapon->gun = held;
 
 	// Updateは作った順なので、カメラの物は自機の後に作って追わせる。自機はカメラの行列でマウスの点を求めるので、カメラの部品を先に付ける。
@@ -162,18 +176,60 @@ GameObject* GameScene::CreatePlayer() {
 	Camera* cameraComponent = camera->AddComponent<Camera>();
 
 	PlayerController* controller = player->AddComponent<PlayerController>(cameraComponent, weapon, spread, recoil);
-	controller->moveSpeed = playerSettings.moveSpeed;
-	controller->aimingSpeedScale = playerSettings.aimingSpeedScale;
-	controller->sprintSpeedScale = playerSettings.sprintSpeedScale;
 
 	// 動いた後の位置と状態でアニメーションを選ぶように、PlayerControllerの後に付ける。
 	player->AddComponent<CharacterAnimation>(animator, controller, recoil);
 
 	// 向きが決まった後で視界を出すように、PlayerControllerの後に付ける。
-	player->AddComponent<PlayerVision>(GameLayer::ToMask(GameLayer::kWall));
+	PlayerVision* vision = player->AddComponent<PlayerVision>(GameLayer::ToMask(GameLayer::kWall));
 
+	SettingsSync* cameraSync = camera->AddComponent<SettingsSync>();
 	AimCamera* aimCamera = camera->AddComponent<AimCamera>(controller, recoil);
-	aimCamera->offset = cameraOffset;
+	cameraSync->apply = [this, aimCamera]() {
+		aimCamera->offset = {0.0f, gameSettings.cameraHeight, 0.0f};
+		aimCamera->hipLookAhead = gameSettings.hipLookAhead;
+		aimCamera->aimLookAhead = gameSettings.aimLookAhead;
+	};
+	cameraSync->apply();
+
+	// 作り直さずに効く値は、ここで毎フレーム写す。
+	sync->apply = [this, health, weapon, spread, recoil, held, controller, vision]() {
+		health->isInvincible = debugSettings.isPlayerInvincible;
+
+		weapon->interval = playerSettings.fireInterval;
+		weapon->bulletSpeed = playerSettings.bulletSpeed;
+		weapon->bulletDamage = playerSettings.bulletDamage;
+		weapon->reloadSeconds = playerSettings.reloadSeconds;
+
+		held->SetModel(playerGunModel_, playerSettings.gun);
+
+		controller->moveSpeed = playerSettings.moveSpeed;
+		controller->aimingSpeedScale = playerSettings.aimingSpeedScale;
+		controller->sprintSpeedScale = playerSettings.sprintSpeedScale;
+		controller->ignoresMouseButtons = debugSettings.isPanelUsingMouse;
+
+		spread->hipRadius = playerSettings.spread.hipRadius;
+		spread->aimingRadius = playerSettings.spread.aimingRadius;
+		spread->bloomPerShot = playerSettings.spread.bloomPerShot;
+		spread->maxBloom = playerSettings.spread.maxBloom;
+		spread->bloomRecoverPerSecond = playerSettings.spread.bloomRecoverPerSecond;
+
+		// 撃ち続けている扱いが次の弾まで続くように、弾の間隔より長くする。
+		recoil->firingSeconds = playerSettings.fireInterval + kFiringMarginSeconds;
+		recoil->kickForwardDistance = playerSettings.recoil.kickForwardDistance;
+		recoil->kickForwardJitter = playerSettings.recoil.kickForwardJitter;
+		recoil->kickSideJitter = playerSettings.recoil.kickSideJitter;
+		recoil->aimingKickScale = playerSettings.recoil.aimingKickScale;
+		recoil->recoverDistancePerSecond = playerSettings.recoil.recoverDistancePerSecond;
+		recoil->cameraKickDistance = playerSettings.recoil.cameraKickDistance;
+
+		vision->halfAngle = playerSettings.vision.halfAngle;
+		vision->range = playerSettings.vision.range;
+		vision->nearRadius = playerSettings.vision.nearRadius;
+		vision->wallRevealDepth = playerSettings.vision.wallRevealDepth;
+		vision->showsOutline = debugSettings.showsVisionOutline;
+	};
+	sync->apply();
 
 	CreateCrosshairHud(controller, weapon, recoil, cameraComponent);
 	CreateAmmoHud(weapon);
@@ -185,7 +241,9 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	GameObject* enemy = scene_->CreateGameObject();
 	enemy->SetLayer(GameLayer::kEnemy);
 	enemy->GetTransform().translation_ = position;
-	enemy->GetTransform().scale_ = {characterModelScale, characterModelScale, characterModelScale};
+	const float scale = gameSettings.characterModelScale;
+	enemy->GetTransform().scale_ = {scale, scale, scale};
+	SettingsSync* sync = enemy->AddComponent<SettingsSync>();
 	Animator* animator = AddAnimatedModel(enemy, model);
 
 	BoxColliderComponent* collider = enemy->AddComponent<BoxColliderComponent>();
@@ -198,32 +256,41 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	rigidbody->SetGravityScale(0.0f);
 
 	Weapon* weapon = enemy->AddComponent<Weapon>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	weapon->interval = enemySettings.fireInterval;
-	weapon->bulletSpeed = enemySettings.bulletSpeed;
-	weapon->bulletDamage = enemySettings.bulletDamage;
-	weapon->bulletTint = enemySettings.bulletTint;
 	weapon->fireSound = fireSound_;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
 	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, noiseSeed);
-	behavior->repathSeconds = enemySettings.repathSeconds;
 	behavior->sightLayerMask = GameLayer::ToMask(GameLayer::kWall);
-	behavior->chaseSpeed = enemySettings.chaseSpeed;
-	behavior->keepDistance = enemySettings.keepDistance;
-	behavior->resumeMargin = enemySettings.resumeMargin;
-	behavior->wanderSpeed = enemySettings.wanderSpeed;
-	behavior->wanderFrequency = enemySettings.wanderFrequency;
-	behavior->corpseSeconds = enemySettings.corpseSeconds;
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemySettings.hp);
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());
 
 	// 銃も、体と一緒に視界の外では描かない。
 	HeldModelRenderer* held = enemy->AddComponent<HeldModelRenderer>(animator);
-	held->SetModel(enemyGunModel_, enemySettings.gun);
 	weapon->gun = held;
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, held);
+
+	// 作り直さずに効く値は、ここで毎フレーム写す。
+	sync->apply = [this, weapon, behavior, held]() {
+		weapon->interval = enemySettings.fireInterval;
+		weapon->bulletSpeed = enemySettings.bulletSpeed;
+		weapon->bulletDamage = enemySettings.bulletDamage;
+		weapon->bulletTint = enemySettings.bulletTint;
+
+		held->SetModel(enemyGunModel_, enemySettings.gun);
+
+		behavior->chaseSpeed = enemySettings.chaseSpeed;
+		behavior->keepDistance = enemySettings.keepDistance;
+		behavior->resumeMargin = enemySettings.resumeMargin;
+		behavior->wanderSpeed = enemySettings.wanderSpeed;
+		behavior->wanderFrequency = enemySettings.wanderFrequency;
+		behavior->repathSeconds = enemySettings.repathSeconds;
+		behavior->corpseSeconds = enemySettings.corpseSeconds;
+		behavior->isFrozen = debugSettings.areEnemiesFrozen;
+		behavior->showsPath = debugSettings.showsEnemyPaths;
+	};
+	sync->apply();
 }
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {

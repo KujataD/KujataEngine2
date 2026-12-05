@@ -2,7 +2,9 @@
 
 #include "Core/Math/Vector3.h"
 #include "Core/Math/Vector4.h"
+#include "Game/DebugSettings.h"
 #include "Game/EnemySettings.h"
+#include "Game/GameSettings.h"
 #include "Game/NavGrid.h"
 #include "Game/PlayerSettings.h"
 #include "Interface/AssetHandle.h"
@@ -10,6 +12,8 @@
 #include "Interface/IInputActions.h"
 #include "Interface/IWindow.h"
 #include "SceneGraph/Scene.h"
+
+#include <filesystem>
 
 class Health;
 class PlayerController;
@@ -44,23 +48,18 @@ public:
 	// 床の画像1枚が並ぶ一辺の長さ。
 	float floorTileSize = 2.0f;
 
-	// 自機から見たカメラの位置。
-	KujataEngine::Vector3 cameraOffset = {0.0f, 15.0f, 0.0f};
-
-	// 自機と敵の調整項目。
+	// 自機と敵とゲーム全体の調整項目で、調整パネルで書き換える。
 	PlayerSettings playerSettings;
 	EnemySettings enemySettings;
+	GameSettings gameSettings;
 
-	// 自機と敵のモデルの大きさの倍率で、背が1くらいになる。
-	float characterModelScale = 1.5f;
-
-	// 敵が壁を回り込む道順を調べるマスの一辺の長さ。
-	float navCellSize = 0.5f;
-
-	// 壁の色。
-	KujataEngine::Vector4 wallTint = {0.45f, 0.5f, 0.6f, 1.0f};
+	// 作っている間の切り替え。
+	DebugSettings debugSettings;
 
 private:
+	// 調整項目を保存するファイルで、データのフォルダからの場所。
+	static constexpr const char* kSettingsPath = "Settings/tuning.json";
+
 	// 床の画像。
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
 
@@ -98,6 +97,11 @@ private:
 
 	// 自機を置く位置。
 	static constexpr KujataEngine::Vector3 kPlayerPosition = {0.0f, 0.0f, -1.0f};
+
+	/// <summary>
+	/// 調整パネルを置く。
+	/// </summary>
+	void CreateTuningPanel();
 
 	/// <summary>
 	/// 斜めから当たる光を置く。
@@ -154,6 +158,9 @@ private:
 
 	KujataEngine::IAssetLibrary* assets_ = nullptr;
 	KujataEngine::IWindow* window_ = nullptr;
+
+	// 調整項目を保存するファイル。
+	std::filesystem::path settingsFilePath_;
 
 	// 敵が道順を調べる、壁を書き込んだマス目。
 	NavGrid navGrid_;
