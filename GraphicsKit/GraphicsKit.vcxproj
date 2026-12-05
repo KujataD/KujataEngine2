@@ -55,6 +55,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\GraphicsKit\ConstantBuffer.h" />
+    <ClInclude Include="include\GraphicsKit\FullscreenEffect.h" />
     <ClInclude Include="include\GraphicsKit\GpuBuffer.h" />
     <ClInclude Include="include\GraphicsKit\GpuTimer.h" />
     <ClInclude Include="include\GraphicsKit\IndexBuffer.h" />
@@ -70,6 +71,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\ConstantBuffer.cpp" />
+    <ClCompile Include="src\FullscreenEffect.cpp" />
     <ClCompile Include="src\GpuBuffer.cpp" />
     <ClCompile Include="src\GpuTimer.cpp" />
     <ClCompile Include="src\IndexBuffer.cpp" />

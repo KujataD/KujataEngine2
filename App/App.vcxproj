@@ -52,7 +52,9 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\Core\include;$(ProjectDir)..\Interface\include;$(ProjectDir)..\SceneGraph\include;$(ProjectDir)..\Modules;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\Core\include;$(ProjectDir)..\Interface\include;$(ProjectDir)..\SceneGraph\include;$(ProjectDir)..\Modules;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- 描画の部品が読み込むWindows.hのminとmaxのマクロが、std::minとstd::maxを壊さないようにする。 -->
+      <PreprocessorDefinitions>NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -101,6 +103,7 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClCompile Include="Game\TitleRule.cpp" />
     <ClCompile Include="Game\Weapon.cpp" />
     <ClCompile Include="GameScene.cpp" />
+    <ClCompile Include="Rendering\VisionShadePass.cpp" />
     <ClCompile Include="Application.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="TitleScene.cpp" />
@@ -131,9 +134,12 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\Weapon.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="GameScene.h" />
+    <ClInclude Include="Rendering\VisionShadePass.h" />
     <ClInclude Include="TitleScene.h" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Data\EngineResources\Shaders\Fullscreen.VS.hlsl" />
+    <None Include="Data\Shaders\VisionShade.PS.hlsl" />
     <None Include="Data\EngineResources\Shaders\Line.PS.hlsl" />
     <None Include="Data\EngineResources\Shaders\Line.VS.hlsl" />
     <None Include="Data\EngineResources\Shaders\Object3D.PS.hlsl" />
@@ -196,5 +202,6 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
       <Project>{7C2E5A91-3D48-4F6B-B0A7-9E14C6D82F35}</Project>
     </ProjectReference>
   </ItemGroup>
+  <Import Project="..\GraphicsKit\GraphicsKit.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

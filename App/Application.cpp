@@ -20,6 +20,9 @@ Application::Application() : window_(kWindowTitle, kWindowWidth, kWindowHeight) 
 	hub_.Add(&lineRendering_);
 	hub_.Add(&particleRendering_);
 
+	// 自機の視界の外を暗くする、このゲームだけの工程を足す。
+	hub_.Add(&visionShade_);
+
 	// シーンやほかのモジュールが、フレームの中でimguiのウィンドウを組めるようにする。
 	hub_.Add(&imguiModule_);
 	hub_.Add(&sceneRunner_);

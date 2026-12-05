@@ -24,6 +24,9 @@ enum class RenderStage {
 	// 深度を書かずに明るさを足す物。
 	Additive,
 
+	// 描き終わった世界全体に掛ける画面効果。
+	Effect,
+
 	// 確かめるための線など、世界の上に重ねる物。
 	Debug,
 

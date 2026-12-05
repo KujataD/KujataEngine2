@@ -29,6 +29,9 @@ public:
 	uint32_t GetRenderTargetWidth() override;
 	uint32_t GetRenderTargetHeight() override;
 	uint64_t GetTimestampFrequency() override;
+	void CreateDepthShaderView(D3D12_CPU_DESCRIPTOR_HANDLE destination) override;
+	void BeginDepthRead(ID3D12GraphicsCommandList* list) override;
+	void EndDepthRead(ID3D12GraphicsCommandList* list) override;
 	void ExecuteImmediately(std::function<void(ID3D12GraphicsCommandList*)> recordCommands) override;
 
 private:
@@ -49,6 +52,9 @@ private:
 	CommandContext commandContext_;
 	SwapChain swapChain_;
 	DepthBuffer depthBuffer_;
+
+	// BeginDepthReadからEndDepthReadまでの間はtrue。
+	bool isReadingDepth_ = false;
 };
 
 } // namespace KujataEngine

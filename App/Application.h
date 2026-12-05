@@ -13,6 +13,7 @@
 #include "LineRendering/LineRendering.h"
 #include "ParticleRendering/ParticleRendering.h"
 #include "Physics/Physics.h"
+#include "Rendering/VisionShadePass.h"
 #include "Renderer/Renderer.h"
 #include "SceneRunner/SceneRunner.h"
 #include "TitleScene.h"
@@ -59,6 +60,7 @@ private:
 	KujataEngine::Renderer renderer_;
 	KujataEngine::LineRendering lineRendering_;
 	KujataEngine::ParticleRendering particleRendering_;
+	VisionShadePass visionShade_;
 	KujataEngine::ImGuiModule imguiModule_;
 	KujataEngine::SceneRunner sceneRunner_;
 	KujataEngine::Physics physics_;

@@ -1,8 +1,10 @@
 #include "PlayerVision.h"
 
 #include "Health.h"
+#include "Rendering/VisionShadePass.h"
 #include "SceneGraph/GameObject.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -16,12 +18,39 @@ void PlayerVision::Start() {
 	physicsQuery_ = GetService<IPhysicsQuery>();
 	lineRenderer_ = GetService<ILineRenderer>();
 	health_ = GetOwner()->GetComponent<Health>();
+	visionShade_ = GetService<VisionShadePass>();
 }
 
 void PlayerVision::Update() {
 	if (showsOutline && !IsOwnerDead()) {
 		SubmitOutline();
 	}
+}
+
+void PlayerVision::SubmitRender(IRenderQueue*) {
+	// Startより前は形を調べられず、倒れた後はどこでも見えるので暗くしない。
+	if (visionShade_ == nullptr || IsOwnerDead()) {
+		return;
+	}
+
+	const Vector3 position = GetOwner()->GetTransform().translation_;
+	const Vector3 eye = position + Vector3{0.0f, eyeHeight, 0.0f};
+	const Vector3 forward = GetForward();
+	const float minForwardDot = std::cos(halfAngle);
+
+	VisionShape shape = {};
+	shape.origin = position;
+	for (uint32_t i = 0; i < kVisionRayCount; i++) {
+		const float yaw = 2.0f * std::numbers::pi_v<float> * static_cast<float>(i) / static_cast<float>(kVisionRayCount);
+		const Vector3 direction = {std::sin(yaw), 0.0f, std::cos(yaw)};
+
+		// IsPointVisibleと同じく、扇形の中は遠くまで、外は近くの円までを見える距離にする。
+		const float maxDistance = Dot(direction, forward) >= minForwardDot ? std::max(range, nearRadius) : nearRadius;
+		RaycastHit hit = {};
+		const bool isBlocked = physicsQuery_->Raycast(eye, direction, maxDistance, blockLayerMask_, &hit);
+		shape.distances[i] = isBlocked ? std::min(hit.distance + wallRevealDepth, maxDistance) : maxDistance;
+	}
+	visionShade_->SetShape(shape);
 }
 
 bool PlayerVision::IsVisible(const Vector3& center, float radius) const {

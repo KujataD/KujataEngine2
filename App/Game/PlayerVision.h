@@ -5,14 +5,19 @@
 #include "Health.h"
 #include "Interface/ILineRenderer.h"
 #include "Interface/IPhysicsQuery.h"
+#include "Interface/IRenderQueue.h"
+#include "Interface/IRenderable.h"
 #include "SceneGraph/Component.h"
 
 #include <cstdint>
 
+// d3d12.hまで読み込まないように、クラスの名前だけを伝える。
+class VisionShadePass;
+
 /// <summary>
 /// 自機の視界で、向いている側の扇形と、すぐ近くの円の中のうち、壁に遮られていない所が見える。
 /// </summary>
-class PlayerVision : public KujataEngine::Component {
+class PlayerVision : public KujataEngine::Component, public KujataEngine::IRenderable {
 public:
 	/// <summary>
 	/// blockLayerMaskは、視界を遮る物のLayerのマスク。
@@ -21,6 +26,11 @@ public:
 
 	void Start() override;
 	void Update() override;
+
+	/// <summary>
+	/// 今の視界の形を調べて、外を暗くする工程へ渡す。自機が倒れた後は渡さない。
+	/// </summary>
+	void SubmitRender(KujataEngine::IRenderQueue* renderQueue) override;
 
 	/// <summary>
 	/// 床の上の、centerを中心にした半径radiusの円が、一部でも今の視界に入っていればtrueを返す。自機が倒れた後は、どこでもtrueを返す。
@@ -39,8 +49,11 @@ public:
 	// 線を飛ばす高さで、自機の足元からの高さ。
 	float eyeHeight = 0.5f;
 
+	// 壁に当たった所から、奥へ明るくする距離で、壁そのものが暗くならないようにする。
+	float wallRevealDepth = 0.5f;
+
 	// 視界の形を線で出すかどうかと、その色。
-	bool showsOutline = true;
+	bool showsOutline = false;
 	KujataEngine::Vector4 outlineColor = {1.0f, 0.9f, 0.4f, 0.5f};
 
 private:
@@ -76,6 +89,8 @@ private:
 	KujataEngine::IPhysicsQuery* physicsQuery_ = nullptr;
 	KujataEngine::ILineRenderer* lineRenderer_ = nullptr;
 	uint32_t blockLayerMask_;
+
+	VisionShadePass* visionShade_ = nullptr;
 
 	// 同じGameObjectのHealthで、付いていなければnullptr。
 	const Health* health_ = nullptr;

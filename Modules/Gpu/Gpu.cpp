@@ -79,6 +79,30 @@ uint64_t Gpu::GetTimestampFrequency() {
 	return frequency;
 }
 
+void Gpu::CreateDepthShaderView(D3D12_CPU_DESCRIPTOR_HANDLE destination) {
+	depthBuffer_.CreateShaderView(device_.GetDevice(), destination);
+}
+
+void Gpu::BeginDepthRead(ID3D12GraphicsCommandList* list) {
+	KUJATA_ASSERT(!isReadingDepth_);
+	isReadingDepth_ = true;
+
+	// 読んでいる深度は描き先につないでおけないので、描き先だけをつなぐ。
+	D3D12_CPU_DESCRIPTOR_HANDLE renderTargetView = swapChain_.GetCurrentRenderTargetView();
+	list->OMSetRenderTargets(1, &renderTargetView, FALSE, nullptr);
+	depthBuffer_.TransitionToRead(list);
+}
+
+void Gpu::EndDepthRead(ID3D12GraphicsCommandList* list) {
+	KUJATA_ASSERT(isReadingDepth_);
+	isReadingDepth_ = false;
+
+	depthBuffer_.TransitionToWrite(list);
+	D3D12_CPU_DESCRIPTOR_HANDLE renderTargetView = swapChain_.GetCurrentRenderTargetView();
+	D3D12_CPU_DESCRIPTOR_HANDLE depthView = depthBuffer_.GetView();
+	list->OMSetRenderTargets(1, &renderTargetView, FALSE, &depthView);
+}
+
 void Gpu::ExecuteImmediately(std::function<void(ID3D12GraphicsCommandList*)> recordCommands) {
 	commandContext_.Begin();
 	recordCommands(commandContext_.GetList());
@@ -104,6 +128,9 @@ void Gpu::BeginFrame() {
 }
 
 void Gpu::EndFrame() {
+	// EndDepthReadの呼び忘れは、次のフレームの描画を壊すので止める。
+	KUJATA_ASSERT(!isReadingDepth_);
+
 	swapChain_.TransitionToPresent(commandContext_.GetList());
 	commandContext_.Execute();
 
