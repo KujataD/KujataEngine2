@@ -50,6 +50,20 @@ struct RecoilSettings {
 };
 
 /// <summary>
+/// 自機が立てる音の調整項目で、距離は敵に聞こえる水平の距離。
+/// </summary>
+struct NoiseSettings {
+	// 銃声と、歩き・走り・構えている間の足音が聞こえる距離。
+	float gunshotRadius = 15.0f;
+	float walkRadius = 3.0f;
+	float sprintRadius = 8.0f;
+	float aimingRadius = 1.0f;
+
+	// 動いている間に足音を立てる間隔で、単位は秒。
+	float footstepInterval = 0.4f;
+};
+
+/// <summary>
 /// 自機の調整項目で、GameSceneが自機の部品へ写す。
 /// </summary>
 struct PlayerSettings {
@@ -83,4 +97,7 @@ struct PlayerSettings {
 	VisionSettings vision;
 	SpreadSettings spread;
 	RecoilSettings recoil;
+
+	// 自機が立てる音。
+	NoiseSettings noise;
 };

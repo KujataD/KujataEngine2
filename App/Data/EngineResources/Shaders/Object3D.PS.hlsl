@@ -22,6 +22,11 @@ struct VertexOutput {
 float4 main(VertexOutput input) : SV_TARGET {
 	float4 textureColor = gTexture.Sample(gSampler, input.texcoord) * input.tint;
 
+	// 半透明は描かないので、画像の透けている所は抜く。
+	if (textureColor.a < 0.5f) {
+		discard;
+	}
+
 	// 頂点の間で補間すると長さが1からずれるので、計算の前に戻す。
 	float3 normal = normalize(input.normal);
 

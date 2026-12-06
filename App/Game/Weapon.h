@@ -12,6 +12,7 @@
 #include <memory>
 
 class HeldModelRenderer;
+class NoiseBoard;
 
 /// <summary>
 /// 決まった間隔で弾を撃ち、弾倉が空になったらリロードする部品。
@@ -64,6 +65,10 @@ public:
 
 	// 弾の大きさで、当たり判定にも掛かる。
 	float bulletScale = 0.1f;
+
+	// 撃ったときに音を伝える場所と、その音が聞こえる距離。noiseBoardがnullptrなら音を立てない。
+	NoiseBoard* noiseBoard = nullptr;
+	float noiseRadius = 0.0f;
 
 	// 弾と、弾が引く光の筋の色。
 	KujataEngine::Vector4 bulletTint = {1.0f, 0.35f, 0.1f, 1.0f};

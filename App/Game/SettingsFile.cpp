@@ -91,6 +91,14 @@ template<typename Archive> void Visit(Archive& archive, RecoilSettings& recoil) 
 	archive("cameraKickDistance", recoil.cameraKickDistance);
 }
 
+template<typename Archive> void Visit(Archive& archive, NoiseSettings& noise) {
+	archive("gunshotRadius", noise.gunshotRadius);
+	archive("walkRadius", noise.walkRadius);
+	archive("sprintRadius", noise.sprintRadius);
+	archive("aimingRadius", noise.aimingRadius);
+	archive("footstepInterval", noise.footstepInterval);
+}
+
 template<typename Archive> void Visit(Archive& archive, PlayerSettings& player) {
 	archive("hp", player.hp);
 	archive("moveSpeed", player.moveSpeed);
@@ -107,6 +115,7 @@ template<typename Archive> void Visit(Archive& archive, PlayerSettings& player) 
 	archive.Group("vision", player.vision);
 	archive.Group("spread", player.spread);
 	archive.Group("recoil", player.recoil);
+	archive.Group("noise", player.noise);
 }
 
 template<typename Archive> void Visit(Archive& archive, EnemySettings& enemy) {
@@ -122,6 +131,16 @@ template<typename Archive> void Visit(Archive& archive, EnemySettings& enemy) {
 	archive("patrolWaitSeconds", enemy.patrolWaitSeconds);
 	archive("detectDistance", enemy.detectDistance);
 	archive("detectHalfAngle", enemy.detectHalfAngle);
+	archive("alertSeconds", enemy.alertSeconds);
+	archive("alertSpeed", enemy.alertSpeed);
+	archive("loseSightSeconds", enemy.loseSightSeconds);
+	archive("lookAroundSpeed", enemy.lookAroundSpeed);
+	archive("gunshotNoiseRadius", enemy.gunshotNoiseRadius);
+	archive("markerHeight", enemy.markerHeight);
+	archive("markerSize", enemy.markerSize);
+	archive("patrolMarkerColor", enemy.patrolMarkerColor);
+	archive("alertMarkerColor", enemy.alertMarkerColor);
+	archive("attackMarkerColor", enemy.attackMarkerColor);
 	archive("fireInterval", enemy.fireInterval);
 	archive("bulletSpeed", enemy.bulletSpeed);
 	archive("bulletDamage", enemy.bulletDamage);

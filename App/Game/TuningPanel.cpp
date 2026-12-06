@@ -159,6 +159,13 @@ void TuningPanel::DrawPlayerTab() {
 		SliderFloat("1秒に戻る距離", &player_->recoil.recoverDistancePerSecond, 0.0f, 20.0f);
 		SliderFloat("カメラを押す距離", &player_->recoil.cameraKickDistance, 0.0f, 1.0f);
 	}
+	if (ImGui::CollapsingHeader("音")) {
+		SliderFloat("銃声が聞こえる距離", &player_->noise.gunshotRadius, 0.0f, 40.0f, "%.1f");
+		SliderFloat("歩きの足音の距離", &player_->noise.walkRadius, 0.0f, 20.0f, "%.1f");
+		SliderFloat("走りの足音の距離", &player_->noise.sprintRadius, 0.0f, 30.0f, "%.1f");
+		SliderFloat("構え中の足音の距離", &player_->noise.aimingRadius, 0.0f, 20.0f, "%.1f");
+		SliderFloat("足音の間隔(秒)", &player_->noise.footstepInterval, 0.1f, 1.5f);
+	}
 	if (ImGui::CollapsingHeader("銃の持ち方")) {
 		DrawGun(&player_->gun);
 	}
@@ -184,8 +191,22 @@ void TuningPanel::DrawEnemyTab() {
 	if (ImGui::CollapsingHeader("巡回と気づき", ImGuiTreeNodeFlags_DefaultOpen)) {
 		SliderFloat("巡回の速さ", &enemy_->patrolSpeed, 0.0f, 5.0f);
 		SliderFloat("点で待つ秒数", &enemy_->patrolWaitSeconds, 0.0f, 10.0f, "%.1f");
-		SliderFloat("気づく距離", &enemy_->detectDistance, 0.0f, 20.0f, "%.1f");
-		ImGui::SliderAngle("気づく片側の角度", &enemy_->detectHalfAngle, 0.0f, 180.0f, "%.0f deg", kClamp);
+		SliderFloat("見つける距離", &enemy_->detectDistance, 0.0f, 20.0f, "%.1f");
+		ImGui::SliderAngle("見つける片側の角度", &enemy_->detectHalfAngle, 0.0f, 180.0f, "%.0f deg", kClamp);
+	}
+	if (ImGui::CollapsingHeader("警戒", ImGuiTreeNodeFlags_DefaultOpen)) {
+		SliderFloat("巡回に戻るまで(秒)", &enemy_->alertSeconds, 0.0f, 30.0f, "%.1f");
+		SliderFloat("調べに行く速さ", &enemy_->alertSpeed, 0.0f, 5.0f);
+		SliderFloat("見失って警戒に下がるまで(秒)", &enemy_->loseSightSeconds, 0.0f, 30.0f, "%.1f");
+		SliderFloat("見渡す回る速さ", &enemy_->lookAroundSpeed, 0.0f, 10.0f);
+		SliderFloat("敵の銃声が聞こえる距離", &enemy_->gunshotNoiseRadius, 0.0f, 40.0f, "%.1f");
+	}
+	if (ImGui::CollapsingHeader("頭の上の目")) {
+		SliderFloat("高さ", &enemy_->markerHeight, 0.5f, 5.0f);
+		SliderFloat("大きさ", &enemy_->markerSize, 0.1f, 2.0f);
+		ImGui::ColorEdit4("巡回の色", &enemy_->patrolMarkerColor.x);
+		ImGui::ColorEdit4("警戒の色", &enemy_->alertMarkerColor.x);
+		ImGui::ColorEdit4("攻撃の色", &enemy_->attackMarkerColor.x);
 	}
 	if (ImGui::CollapsingHeader("射撃", ImGuiTreeNodeFlags_DefaultOpen)) {
 		SliderFloat("撃つ間隔(秒)", &enemy_->fireInterval, 0.05f, 5.0f);
@@ -216,6 +237,7 @@ void TuningPanel::DrawDebugTab() {
 	ImGui::Checkbox("敵を止める", &debug_->areEnemiesFrozen);
 	ImGui::Checkbox("視界の線を出す", &debug_->showsVisionOutline);
 	ImGui::Checkbox("敵の道順を出す", &debug_->showsEnemyPaths);
+	ImGui::Checkbox("敵が見つける扇を出す", &debug_->showsEnemyVision);
 }
 
 #else

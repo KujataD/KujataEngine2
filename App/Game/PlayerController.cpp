@@ -77,6 +77,14 @@ void PlayerController::Update() {
 	transform.translation_.x += move.x * distance;
 	transform.translation_.z += move.y * distance;
 
+	// 動いている間は、一定の間隔で足音を立てる。
+	footstepRemainingSeconds_ -= time_->GetDeltaTime();
+	if (moveRatio > 0.0f && noiseBoard != nullptr && footstepRemainingSeconds_ <= 0.0f) {
+		footstepRemainingSeconds_ = footstepInterval;
+		const float radius = isSprinting_ ? sprintNoiseRadius : (isAiming_ ? aimingNoiseRadius : walkNoiseRadius);
+		noiseBoard->Emit(transform.translation_, radius, GetOwner());
+	}
+
 	if (inputActions_->IsPressed(kReloadAction)) {
 		weapon_->StartReload();
 	}

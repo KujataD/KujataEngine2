@@ -2,6 +2,7 @@
 
 #include "Bullet.h"
 #include "HeldModelRenderer.h"
+#include "NoiseBoard.h"
 #include "Core/Math/Matrix4x4.h"
 #include "SceneGraph/GameObject.h"
 #include "SceneGraph/Scene.h"
@@ -60,6 +61,9 @@ bool Weapon::TryFire(const Vector3& target) {
 	}
 
 	audio_->Play(fireSound, fireVolume);
+	if (noiseBoard != nullptr) {
+		noiseBoard->Emit(GetOwner()->GetTransform().translation_, noiseRadius, GetOwner());
+	}
 
 	Vector3 origin;
 	Vector3 direction;

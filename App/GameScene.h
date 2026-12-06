@@ -6,6 +6,7 @@
 #include "Game/EnemySettings.h"
 #include "Game/GameSettings.h"
 #include "Game/NavGrid.h"
+#include "Game/NoiseBoard.h"
 #include "Game/PlayerSettings.h"
 #include "Game/StageData.h"
 #include "Interface/AssetHandle.h"
@@ -61,6 +62,8 @@ private:
 	static constexpr const char* kSettingsPath = "Settings/tuning.json";
 
 	// 床の画像。
+	// 敵の頭の上に出す目の画像。白いので、色を掛けて状態を見せる。
+	static constexpr const char* kMarkerTexturePath = "Kenney/cursor-pack/PNG/Basic/Double/look_b.png";
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
 
 	// 自機のモデル。
@@ -205,6 +208,9 @@ private:
 	// 敵が道順を調べる、壁を書き込んだマス目。
 	NavGrid navGrid_;
 
+	// 銃声や足音を集める部品で、Buildのたびに作り直す。
+	NoiseBoard* noiseBoard_ = nullptr;
+
 	// Setupで用意しておくアセット。
 	KujataEngine::ModelHandles playerModel_;
 	KujataEngine::ModelHandles enemyModels_[kEnemyModelCount];
@@ -219,6 +225,8 @@ private:
 	KujataEngine::TextureHandle floorTexture_;
 	KujataEngine::TextureHandle ammoTexture_;
 	KujataEngine::MeshHandle floorMesh_;
+	KujataEngine::MeshHandle markerMesh_;
+	KujataEngine::TextureHandle markerTexture_;
 	KujataEngine::SoundHandle fireSound_;
 	KujataEngine::SoundHandle reloadStartSound_;
 	KujataEngine::SoundHandle reloadMidSound_;

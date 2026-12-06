@@ -8,6 +8,7 @@ struct DebugSettings {
 	bool areEnemiesFrozen = false;
 	bool showsVisionOutline = false;
 	bool showsEnemyPaths = false;
+	bool showsEnemyVision = false;
 
 	// 次に作り直すときに読むステージの番号で、1から始まる。
 	int stageNumber = 1;

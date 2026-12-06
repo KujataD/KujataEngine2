@@ -36,6 +36,22 @@ struct EnemySettings {
 	float detectDistance = 6.0f;
 	float detectHalfAngle = 0.9f;
 
+	// 音を聞いてから巡回に戻るまでの秒数と、調べに行く速さと、敵の銃声が聞こえる距離。
+	float alertSeconds = 8.0f;
+	float alertSpeed = 1.5f;
+
+	// 攻撃中に相手が見えなくなってから警戒に下がるまでの秒数と、追った先で見渡す回る速さ(ラジアン/秒)。
+	float loseSightSeconds = 8.0f;
+	float lookAroundSpeed = 2.0f;
+	float gunshotNoiseRadius = 10.0f;
+
+	// 頭の上の目の画像の高さと大きさと、状態ごとの色。
+	float markerHeight = 2.4f;
+	float markerSize = 0.8f;
+	KujataEngine::Vector4 patrolMarkerColor = {0.75f, 0.75f, 0.75f, 1.0f};
+	KujataEngine::Vector4 alertMarkerColor = {1.0f, 0.85f, 0.1f, 1.0f};
+	KujataEngine::Vector4 attackMarkerColor = {1.0f, 0.15f, 0.1f, 1.0f};
+
 	// HPがなくなってから消えるまでの秒数。
 	float corpseSeconds = 1.5f;
 

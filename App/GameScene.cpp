@@ -7,6 +7,7 @@
 #include "Game/CharacterAnimation.h"
 #include "Game/CrosshairHud.h"
 #include "Game/Enemy.h"
+#include "Game/EnemyMarker.h"
 #include "Game/GameLayers.h"
 #include "Game/GameRule.h"
 #include "Game/Health.h"
@@ -67,6 +68,18 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	enemyGunModel_ = assets->LoadModel(enemySettings.gun.path);
 	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
 	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
+	markerTexture_ = assets->LoadTexture(kMarkerTexturePath);
+
+	// 敵の頭の上に出す、床と平行な1x1の板で、真上から見て上が奥になる。
+	MeshData markerData;
+	markerData.vertices = {
+		{{-0.5f, 0.0f, 0.5f}, {0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+		{{0.5f, 0.0f, 0.5f}, {1.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+		{{0.5f, 0.0f, -0.5f}, {1.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+		{{-0.5f, 0.0f, -0.5f}, {0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+	};
+	markerData.indices = {0, 1, 2, 0, 2, 3};
+	markerMesh_ = assets->AddMesh(markerData);
 	// 作り直しでステージの大きさが変わっても足りるように、一番大きいステージの床を1枚だけ作る。
 	const float floorSize = static_cast<float>(StageData::kMaxSize) * StageData::kTileSize;
 	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
@@ -88,6 +101,9 @@ void GameScene::Build(Scene* scene) {
 
 	// 書き換えた値がそのフレームのうちに効くように、調整パネルはほかの物より先に置く。
 	CreateTuningPanel();
+
+	// 音を立てる自機と敵より先に置いて、毎フレームの最初に古い音を消す。
+	noiseBoard_ = scene_->CreateGameObject()->AddComponent<NoiseBoard>();
 
 	CreateLight();
 	CreateFloor();
@@ -279,6 +295,7 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->reloadEndSound = reloadEndSound_;
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall);
+	weapon->noiseBoard = noiseBoard_;
 
 	AimSpread* spread = player->AddComponent<AimSpread>();
 	Recoil* recoil = player->AddComponent<Recoil>();
@@ -292,6 +309,7 @@ GameObject* GameScene::CreatePlayer() {
 	Camera* cameraComponent = camera->AddComponent<Camera>();
 
 	PlayerController* controller = player->AddComponent<PlayerController>(cameraComponent, weapon, spread, recoil);
+	controller->noiseBoard = noiseBoard_;
 
 	// 動いた後の位置と状態でアニメーションを選ぶように、PlayerControllerの後に付ける。
 	player->AddComponent<CharacterAnimation>(animator, controller, recoil);
@@ -316,6 +334,7 @@ GameObject* GameScene::CreatePlayer() {
 		weapon->bulletSpeed = playerSettings.bulletSpeed;
 		weapon->bulletDamage = playerSettings.bulletDamage;
 		weapon->reloadSeconds = playerSettings.reloadSeconds;
+		weapon->noiseRadius = playerSettings.noise.gunshotRadius;
 
 		held->SetModel(playerGunModel_, playerSettings.gun);
 
@@ -323,6 +342,10 @@ GameObject* GameScene::CreatePlayer() {
 		controller->aimingSpeedScale = playerSettings.aimingSpeedScale;
 		controller->sprintSpeedScale = playerSettings.sprintSpeedScale;
 		controller->ignoresMouseButtons = debugSettings.isPanelUsingMouse;
+		controller->walkNoiseRadius = playerSettings.noise.walkRadius;
+		controller->sprintNoiseRadius = playerSettings.noise.sprintRadius;
+		controller->aimingNoiseRadius = playerSettings.noise.aimingRadius;
+		controller->footstepInterval = playerSettings.noise.footstepInterval;
 
 		spread->hipRadius = playerSettings.spread.hipRadius;
 		spread->aimingRadius = playerSettings.spread.aimingRadius;
@@ -379,9 +402,11 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 	weapon->fireSound = fireSound_;
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
+	weapon->noiseBoard = noiseBoard_;
 
-	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, stageEnemy.patrolPoints, noiseSeed);
+	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, noiseBoard_, stageEnemy.patrolPoints, noiseSeed);
 	behavior->sightLayerMask = GameLayer::ToMask(GameLayer::kWall);
+	EnemyMarker* marker = enemy->AddComponent<EnemyMarker>(behavior, target->GetComponent<PlayerVision>(), markerMesh_, markerTexture_);
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemySettings.hp);
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());
@@ -392,11 +417,12 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, held);
 
 	// 作り直さずに効く値は、ここで毎フレーム写す。
-	sync->apply = [this, weapon, behavior, held]() {
+	sync->apply = [this, weapon, behavior, held, marker]() {
 		weapon->interval = enemySettings.fireInterval;
 		weapon->bulletSpeed = enemySettings.bulletSpeed;
 		weapon->bulletDamage = enemySettings.bulletDamage;
 		weapon->bulletTint = enemySettings.bulletTint;
+		weapon->noiseRadius = enemySettings.gunshotNoiseRadius;
 
 		held->SetModel(enemyGunModel_, enemySettings.gun);
 
@@ -413,6 +439,17 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 		behavior->detectHalfAngle = enemySettings.detectHalfAngle;
 		behavior->isFrozen = debugSettings.areEnemiesFrozen;
 		behavior->showsPath = debugSettings.showsEnemyPaths;
+		behavior->showsVision = debugSettings.showsEnemyVision;
+		behavior->alertSeconds = enemySettings.alertSeconds;
+		behavior->alertSpeed = enemySettings.alertSpeed;
+		behavior->loseSightSeconds = enemySettings.loseSightSeconds;
+		behavior->lookAroundSpeed = enemySettings.lookAroundSpeed;
+
+		marker->height = enemySettings.markerHeight;
+		marker->size = enemySettings.markerSize;
+		marker->patrolColor = enemySettings.patrolMarkerColor;
+		marker->alertColor = enemySettings.alertMarkerColor;
+		marker->attackColor = enemySettings.attackMarkerColor;
 	};
 	sync->apply();
 }

@@ -11,6 +11,7 @@
 #include "Interface/ITime.h"
 #include "Interface/IWindow.h"
 #include "Renderer/Camera.h"
+#include "NoiseBoard.h"
 #include "Weapon.h"
 
 #include <numbers>
@@ -53,10 +54,20 @@ public:
 	// 走っている間に速さへ掛ける割合。
 	float sprintSpeedScale = 1.7f;
 
+	// 足音を伝える場所と、歩き・走り・構えている間に音が聞こえる距離と、足音を立てる間隔の秒数。noiseBoardがnullptrなら立てない。
+	NoiseBoard* noiseBoard = nullptr;
+	float walkNoiseRadius = 3.0f;
+	float sprintNoiseRadius = 8.0f;
+	float aimingNoiseRadius = 1.0f;
+	float footstepInterval = 0.4f;
+
 	// trueの間はマウスのボタンで撃たず構えず、調整パネルを触っている間に使う。
 	bool ignoresMouseButtons = false;
 
 private:
+	// 次の足音までの残りの秒数。
+	float footstepRemainingSeconds_ = 0.0f;
+
 	// アクションの名前。
 	static constexpr const char* kMoveAction = "Move";
 	static constexpr const char* kFireAction = "Fire";
