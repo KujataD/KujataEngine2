@@ -1,6 +1,5 @@
 #include "GameRule.h"
 
-#include "GameLayers.h"
 #include "SceneNames.h"
 #include "SceneGraph/GameObject.h"
 #include "SceneGraph/Scene.h"
@@ -9,8 +8,9 @@
 
 using namespace KujataEngine;
 
-GameRule::GameRule(Health* playerHealth) {
+GameRule::GameRule(Health* playerHealth, const BombObjective* objective) {
 	playerHealth_ = playerHealth;
+	objective_ = objective;
 }
 
 void GameRule::Start() {
@@ -44,21 +44,13 @@ void GameRule::Update() {
 	// 相打ちは負けにするので、自機を先に見る。
 	if (!playerHealth_->IsAlive()) {
 		printf("敗北\n");
-	} else if (!HasEnemy()) {
+	} else if (objective_->GetPhase() == BombObjective::Phase::Exploded) {
+		printf("敗北(脱出前に起爆した)\n");
+	} else if (objective_->GetPhase() == BombObjective::Phase::Escaped) {
 		printf("勝利\n");
 	} else {
 		return;
 	}
 	isFinished_ = true;
 	printf("Enterでタイトルへ\n");
-}
-
-bool GameRule::HasEnemy() const {
-	// Sceneに名前やタグの検索がないので、Layerで敵を見分ける。
-	for (const std::unique_ptr<GameObject>& gameObject : GetScene()->GetGameObjects()) {
-		if (gameObject->GetLayer() == GameLayer::kEnemy && !gameObject->IsDestroyed()) {
-			return true;
-		}
-	}
-	return false;
 }

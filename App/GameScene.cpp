@@ -2,6 +2,9 @@
 
 #include "Core/Math/Matrix4x4.h"
 #include "Game/AimCamera.h"
+#include "Game/BombHud.h"
+#include "Game/BombObjective.h"
+#include "Game/StealthTakedown.h"
 #include "Game/AmmoHud.h"
 #include "Game/AimSpread.h"
 #include "Game/CharacterAnimation.h"
@@ -91,6 +94,8 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	// 組み直すたびに登録すると割り当てが重なるので、アクションの登録は1回だけにする。
 	PlayerController::RegisterActions(inputActions);
 	GameRule::RegisterActions(inputActions);
+	BombObjective::RegisterActions(inputActions);
+	StealthTakedown::RegisterActions(inputActions);
 }
 
 void GameScene::Build(Scene* scene) {
@@ -118,8 +123,28 @@ void GameScene::Build(Scene* scene) {
 		CreateEnemy(enemyModels_[i % kEnemyModelCount], stage_.enemies[i], player, static_cast<float>(i) * kEnemyNoiseSeedStep);
 	}
 
+	// 爆弾の設置と背後から倒す動作は、自機の操作の後に動かす。
+	SettingsSync* objectiveSync = player->AddComponent<SettingsSync>();
+	BombObjective* objective = player->AddComponent<BombObjective>(player, player->GetComponent<PlayerController>(), noiseBoard_, stage_.bombPoint, stage_.exitPoint);
+	StealthTakedown* takedown = player->AddComponent<StealthTakedown>(player->GetComponent<PlayerController>());
+	objectiveSync->apply = [this, objective, takedown]() {
+		objective->plantSeconds = gameSettings.objective.plantSeconds;
+		objective->interactRadius = gameSettings.objective.interactRadius;
+		objective->plantNoiseRadius = gameSettings.objective.plantNoiseRadius;
+		objective->fuseSeconds = gameSettings.objective.fuseSeconds;
+		objective->exitRadius = gameSettings.objective.exitRadius;
+		takedown->range = gameSettings.objective.takedownRange;
+		takedown->backHalfAngle = gameSettings.objective.takedownBackHalfAngle;
+		takedown->takedownSeconds = gameSettings.objective.takedownSeconds;
+	};
+	objectiveSync->apply();
+
+	SpriteRenderer* bombBack = CreateHudSprite(assets_->GetWhiteTexture(), 0);
+	SpriteRenderer* bombFill = CreateHudSprite(assets_->GetWhiteTexture(), 1);
+	scene_->CreateGameObject()->AddComponent<BombHud>(objective, bombBack, bombFill);
+
 	GameObject* gameRule = scene_->CreateGameObject();
-	gameRule->AddComponent<GameRule>(player->GetComponent<Health>());
+	gameRule->AddComponent<GameRule>(player->GetComponent<Health>(), objective);
 }
 
 void GameScene::CreateTuningPanel() {
@@ -437,6 +462,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 		behavior->patrolWaitSeconds = enemySettings.patrolWaitSeconds;
 		behavior->detectDistance = enemySettings.detectDistance;
 		behavior->detectHalfAngle = enemySettings.detectHalfAngle;
+		behavior->aiUpdateRadius = enemySettings.aiUpdateRadius;
 		behavior->isFrozen = debugSettings.areEnemiesFrozen;
 		behavior->showsPath = debugSettings.showsEnemyPaths;
 		behavior->showsVision = debugSettings.showsEnemyVision;

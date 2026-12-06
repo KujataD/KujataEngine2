@@ -131,6 +131,7 @@ template<typename Archive> void Visit(Archive& archive, EnemySettings& enemy) {
 	archive("patrolWaitSeconds", enemy.patrolWaitSeconds);
 	archive("detectDistance", enemy.detectDistance);
 	archive("detectHalfAngle", enemy.detectHalfAngle);
+	archive("aiUpdateRadius", enemy.aiUpdateRadius);
 	archive("alertSeconds", enemy.alertSeconds);
 	archive("alertSpeed", enemy.alertSpeed);
 	archive("loseSightSeconds", enemy.loseSightSeconds);
@@ -150,11 +151,23 @@ template<typename Archive> void Visit(Archive& archive, EnemySettings& enemy) {
 	archive.Group("gun", enemy.gun);
 }
 
+template<typename Archive> void Visit(Archive& archive, ObjectiveSettings& objective) {
+	archive("plantSeconds", objective.plantSeconds);
+	archive("interactRadius", objective.interactRadius);
+	archive("plantNoiseRadius", objective.plantNoiseRadius);
+	archive("fuseSeconds", objective.fuseSeconds);
+	archive("exitRadius", objective.exitRadius);
+	archive("takedownRange", objective.takedownRange);
+	archive("takedownBackHalfAngle", objective.takedownBackHalfAngle);
+	archive("takedownSeconds", objective.takedownSeconds);
+}
+
 template<typename Archive> void Visit(Archive& archive, GameSettings& game) {
 	archive("cameraHeight", game.cameraHeight);
 	archive("hipLookAhead", game.hipLookAhead);
 	archive("aimLookAhead", game.aimLookAhead);
 	archive("characterModelScale", game.characterModelScale);
+	archive.Group("objective", game.objective);
 }
 
 } // namespace

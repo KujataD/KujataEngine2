@@ -46,6 +46,11 @@ public:
 
 	EnemyState GetState() const { return state_; }
 
+	/// <summary>
+	/// 向いている水平な向きを返す。
+	/// </summary>
+	KujataEngine::Vector3 GetForward() const;
+
 	// 相手へ向かって1秒に進む距離。
 	float chaseSpeed = 1.5f;
 
@@ -75,6 +80,9 @@ public:
 	// 相手を見つけて攻撃に移る距離と、向いている向きから片側への角度で、角度の単位はラジアン。この扇に壁なしで入ると、すぐ見つける。
 	float detectDistance = 6.0f;
 	float detectHalfAngle = 0.9f;
+
+	// 相手からこの距離より遠いと、AIを動かさず止まっている。倒れる動きは距離によらず進む。
+	float aiUpdateRadius = 25.0f;
 
 	// 音を聞いてから巡回に戻るまでの秒数と、調べに行く速さ。
 	float alertSeconds = 8.0f;

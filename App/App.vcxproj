@@ -97,6 +97,9 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClCompile Include="Game\TiledBoxMesh.cpp" />
     <ClCompile Include="Game\Bullet.cpp" />
     <ClCompile Include="Game\Enemy.cpp" />
+    <ClCompile Include="Game\BombHud.cpp" />
+    <ClCompile Include="Game\BombObjective.cpp" />
+    <ClCompile Include="Game\StealthTakedown.cpp" />
     <ClCompile Include="Game\EnemyMarker.cpp" />
     <ClCompile Include="Game\NoiseBoard.cpp" />
     <ClCompile Include="Game\GameRule.cpp" />
@@ -140,6 +143,9 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\TiledBoxMesh.h" />
     <ClInclude Include="Game\Bullet.h" />
     <ClInclude Include="Game\Enemy.h" />
+    <ClInclude Include="Game\BombHud.h" />
+    <ClInclude Include="Game\BombObjective.h" />
+    <ClInclude Include="Game\StealthTakedown.h" />
     <ClInclude Include="Game\EnemyMarker.h" />
     <ClInclude Include="Game\NoiseBoard.h" />
     <ClInclude Include="Game\EnemySettings.h" />

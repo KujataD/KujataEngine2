@@ -195,6 +195,7 @@ void TuningPanel::DrawEnemyTab() {
 		ImGui::SliderAngle("見つける片側の角度", &enemy_->detectHalfAngle, 0.0f, 180.0f, "%.0f deg", kClamp);
 	}
 	if (ImGui::CollapsingHeader("警戒", ImGuiTreeNodeFlags_DefaultOpen)) {
+		SliderFloat("AIを動かす自機からの距離", &enemy_->aiUpdateRadius, 5.0f, 80.0f, "%.0f");
 		SliderFloat("巡回に戻るまで(秒)", &enemy_->alertSeconds, 0.0f, 30.0f, "%.1f");
 		SliderFloat("調べに行く速さ", &enemy_->alertSpeed, 0.0f, 5.0f);
 		SliderFloat("見失って警戒に下がるまで(秒)", &enemy_->loseSightSeconds, 0.0f, 30.0f, "%.1f");
@@ -230,6 +231,19 @@ void TuningPanel::DrawGameTab() {
 	SliderFloat("構えの先読み", &game_->aimLookAhead, 0.0f, 8.0f);
 	RebuildHeading();
 	SliderFloat("キャラの大きさ", &game_->characterModelScale, 0.5f, 3.0f);
+
+	if (ImGui::CollapsingHeader("爆弾と脱出", ImGuiTreeNodeFlags_DefaultOpen)) {
+		SliderFloat("置くのにかかる秒数", &game_->objective.plantSeconds, 0.5f, 10.0f, "%.1f");
+		SliderFloat("設置点に近づく距離", &game_->objective.interactRadius, 0.3f, 3.0f);
+		SliderFloat("置く音が聞こえる距離", &game_->objective.plantNoiseRadius, 0.0f, 20.0f, "%.1f");
+		SliderFloat("起爆までの秒数", &game_->objective.fuseSeconds, 5.0f, 180.0f, "%.0f");
+		SliderFloat("脱出口に近づく距離", &game_->objective.exitRadius, 0.3f, 3.0f);
+	}
+	if (ImGui::CollapsingHeader("背後から倒す", ImGuiTreeNodeFlags_DefaultOpen)) {
+		SliderFloat("倒せる距離", &game_->objective.takedownRange, 0.5f, 4.0f);
+		ImGui::SliderAngle("背後の広さ(真後ろから片側)", &game_->objective.takedownBackHalfAngle, 0.0f, 180.0f, "%.0f deg", kClamp);
+		SliderFloat("倒す間動けない秒数", &game_->objective.takedownSeconds, 0.0f, 3.0f);
+	}
 }
 
 void TuningPanel::DrawDebugTab() {

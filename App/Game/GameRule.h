@@ -1,16 +1,17 @@
 #pragma once
 
+#include "BombObjective.h"
 #include "Health.h"
 #include "Interface/IInputActions.h"
 #include "Interface/ISceneSwitcher.h"
 #include "SceneGraph/Component.h"
 
 /// <summary>
-/// 敵が全滅したら勝ち、自機が倒れたら負けを1回だけ知らせ、決着の後の入力でタイトルへ戻す。
+/// 爆弾を置いて脱出したら勝ち、自機が倒れるか脱出前に起爆したら負けを1回だけ知らせ、決着の後の入力でタイトルへ戻す。
 /// </summary>
 class GameRule : public KujataEngine::Component {
 public:
-	GameRule(Health* playerHealth);
+	GameRule(Health* playerHealth, const BombObjective* objective);
 
 	/// <summary>
 	/// リトライとタイトルへ戻るのに使うアクションを登録する。
@@ -25,14 +26,10 @@ private:
 	static constexpr const char* kRetryAction = "Retry";
 	static constexpr const char* kBackToTitleAction = "BackToTitle";
 
-	/// <summary>
-	/// 消す印の付いていない敵が1体でもいればtrueを返す。
-	/// </summary>
-	bool HasEnemy() const;
-
 	KujataEngine::IInputActions* inputActions_ = nullptr;
 	KujataEngine::ISceneSwitcher* sceneSwitcher_ = nullptr;
 	Health* playerHealth_;
+	const BombObjective* objective_;
 
 	// 勝ち負けを知らせた後はtrue。
 	bool isFinished_ = false;

@@ -61,6 +61,9 @@ public:
 	float aimingNoiseRadius = 1.0f;
 	float footstepInterval = 0.4f;
 
+	// trueの間は動かず撃たない。爆弾を置く間や敵を倒す間に、ほかの部品が立てる。
+	bool isLocked = false;
+
 	// trueの間はマウスのボタンで撃たず構えず、調整パネルを触っている間に使う。
 	bool ignoresMouseButtons = false;
 

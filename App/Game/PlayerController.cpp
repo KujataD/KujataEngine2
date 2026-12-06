@@ -60,6 +60,14 @@ void PlayerController::Update() {
 
 	WorldTransform& transform = GetOwner()->GetTransform();
 
+	// 動けない間は、構えも走りもやめて何もしない。
+	if (isLocked) {
+		isAiming_ = false;
+		isSprinting_ = false;
+		spread_->SetAiming(false);
+		return;
+	}
+
 	// 2軸の上を奥にして、床の上を動く。
 	const Vector2 move = inputActions_->GetAxis2D(kMoveAction);
 	const float moveRatio = Length(Vector3{move.x, 0.0f, move.y});

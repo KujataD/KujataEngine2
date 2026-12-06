@@ -36,6 +36,9 @@ struct EnemySettings {
 	float detectDistance = 6.0f;
 	float detectHalfAngle = 0.9f;
 
+	// 自機からこの距離より遠い敵は、AIを動かさず止めておく。
+	float aiUpdateRadius = 25.0f;
+
 	// 音を聞いてから巡回に戻るまでの秒数と、調べに行く速さと、敵の銃声が聞こえる距離。
 	float alertSeconds = 8.0f;
 	float alertSpeed = 1.5f;

@@ -29,6 +29,11 @@ void Enemy::Start() {
 	lastHp_ = health_ != nullptr ? health_->GetHP() : 0;
 }
 
+Vector3 Enemy::GetForward() const {
+	const float yaw = GetOwner()->GetTransform().rotation_.y - kModelYawOffset;
+	return {std::sin(yaw), 0.0f, std::cos(yaw)};
+}
+
 void Enemy::Update() {
 	GameObject* owner = GetOwner();
 	if (health_ != nullptr && !health_->IsAlive()) {
@@ -38,6 +43,13 @@ void Enemy::Update() {
 
 	// 倒れた相手は止まっているので、動かず撃たない。
 	if (targetHealth_ != nullptr && !targetHealth_->IsAlive()) {
+		return;
+	}
+
+	// 遠い敵は動かさず、近くの敵だけAIを動かす。
+	Vector3 toTargetFar = target_->GetTransform().translation_ - owner->GetTransform().translation_;
+	toTargetFar.y = 0.0f;
+	if (Length(toTargetFar) > aiUpdateRadius) {
 		return;
 	}
 
