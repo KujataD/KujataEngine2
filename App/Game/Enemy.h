@@ -15,14 +15,16 @@
 #include <vector>
 
 /// <summary>
-/// 狙う相手へ揺れながら近づいて撃ち続け、HPがなくなると倒れて、少し後に消える敵。相手が壁に隠れると、撃たずに壁を回り込んで追う。
+/// 決まった点を巡回し、相手を見つけるか撃たれると、揺れながら近づいて撃ち続ける敵。相手が壁に隠れると、撃たずに壁を回り込んで追う。
+/// HPがなくなると倒れて、少し後に消える。
 /// </summary>
 class Enemy : public KujataEngine::Component {
 public:
 	/// <summary>
 	/// noiseSeedを1より大きく離すと、敵ごとに別の揺れ方になる。navGridは回り込む道順を調べるマス目。
+	/// patrolPointsは順に回る点で、1つだけならその場で見張る。
 	/// </summary>
-	Enemy(Weapon* weapon, KujataEngine::GameObject* target, const NavGrid* navGrid, float noiseSeed);
+	Enemy(Weapon* weapon, KujataEngine::GameObject* target, const NavGrid* navGrid, const std::vector<KujataEngine::Vector3>& patrolPoints, float noiseSeed);
 
 	void Start() override;
 	void Update() override;
@@ -49,6 +51,14 @@ public:
 	uint32_t sightLayerMask = 0;
 	float eyeHeight = 0.5f;
 
+	// 巡回で1秒に進む距離と、点に着いてから次へ向かうまでの秒数。
+	float patrolSpeed = 1.0f;
+	float patrolWaitSeconds = 1.0f;
+
+	// 巡回中に相手に気づく距離と、向いている向きから片側への角度で、角度の単位はラジアン。
+	float detectDistance = 6.0f;
+	float detectHalfAngle = 0.9f;
+
 	// HPがなくなってから消えるまでの秒数で、倒れるアニメーションを見せる。
 	float corpseSeconds = 1.5f;
 
@@ -68,6 +78,21 @@ private:
 
 	// xとzを別の揺れにするために、ノイズの行を離す幅。
 	static constexpr float kAxisRowOffset = 100.0f;
+
+	/// <summary>
+	/// 巡回の点を順に回る処理を、1回だけ進める。
+	/// </summary>
+	void Patrol();
+
+	/// <summary>
+	/// 向いている側の近くに、遮る物なく相手がいればtrueを返す。
+	/// </summary>
+	bool CanDetectTarget() const;
+
+	/// <summary>
+	/// まっすぐ行ける先の点まで道順を進めてから、destinationへ向けて指定の速さで1回だけ動かし、進んだ向きを返す。
+	/// </summary>
+	KujataEngine::Vector3 FollowPath(const KujataEngine::Vector3& destination, float speed);
 
 	/// <summary>
 	/// 今の道順の残りを線で出す。
@@ -108,6 +133,15 @@ private:
 	std::vector<KujataEngine::Vector3> path_;
 	size_t nextPathIndex_ = 0;
 	float repathRemainingSeconds_ = 0.0f;
+
+	// 巡回の点と、次に向かう点の番号と、点で待つ残りの秒数。
+	std::vector<KujataEngine::Vector3> patrolPoints_;
+	size_t patrolIndex_ = 0;
+	float waitRemainingSeconds_ = 0.0f;
+
+	// 相手に気づいた後はtrueで、撃たれても気づくように、前のフレームのHPも覚える。
+	bool isAlerted_ = false;
+	int lastHp_ = 0;
 	Weapon* weapon_;
 	KujataEngine::GameObject* target_;
 	float noiseSeed_;

@@ -9,7 +9,8 @@
 
 using namespace KujataEngine;
 
-Enemy::Enemy(Weapon* weapon, GameObject* target, const NavGrid* navGrid, float noiseSeed) {
+Enemy::Enemy(Weapon* weapon, GameObject* target, const NavGrid* navGrid, const std::vector<Vector3>& patrolPoints, float noiseSeed) {
+	patrolPoints_ = patrolPoints;
 	weapon_ = weapon;
 	target_ = target;
 	navGrid_ = navGrid;
@@ -24,6 +25,7 @@ void Enemy::Start() {
 	// 付ける順によらず見つかるように、全部付け終わった後で探す。
 	health_ = GetOwner()->GetComponent<Health>();
 	targetHealth_ = target_->GetComponent<Health>();
+	lastHp_ = health_ != nullptr ? health_->GetHP() : 0;
 }
 
 void Enemy::Update() {
@@ -43,6 +45,20 @@ void Enemy::Update() {
 	}
 	if (isFrozen) {
 		return;
+	}
+
+	// 撃たれたら、見えていなくても気づく。
+	const bool isDamaged = health_ != nullptr && health_->GetHP() < lastHp_;
+	lastHp_ = health_ != nullptr ? health_->GetHP() : 0;
+	if (!isAlerted_) {
+		if (!isDamaged && !CanDetectTarget()) {
+			Patrol();
+			return;
+		}
+		// 巡回の道順は捨てて、すぐ相手への道順を調べる。
+		isAlerted_ = true;
+		path_.clear();
+		repathRemainingSeconds_ = 0.0f;
 	}
 
 	// 相手への水平な向きで、移動と弾の両方に使う。
@@ -79,6 +95,61 @@ void Enemy::Update() {
 	}
 }
 
+void Enemy::Patrol() {
+	if (patrolPoints_.size() < 2) {
+		return;
+	}
+	if (waitRemainingSeconds_ > 0.0f) {
+		waitRemainingSeconds_ -= time_->GetDeltaTime();
+		return;
+	}
+
+	const Vector3 position = GetOwner()->GetTransform().translation_;
+	const Vector3 destination = patrolPoints_[patrolIndex_];
+	Vector3 toDestination = destination - position;
+	toDestination.y = 0.0f;
+	if (Length(toDestination) <= kArriveDistance) {
+		patrolIndex_ = (patrolIndex_ + 1) % patrolPoints_.size();
+		waitRemainingSeconds_ = patrolWaitSeconds;
+		path_.clear();
+		return;
+	}
+
+	if (path_.empty()) {
+		path_ = navGrid_->FindPath(position, destination);
+		nextPathIndex_ = 0;
+
+		// たどり着けない点は飛ばす。
+		if (path_.empty()) {
+			patrolIndex_ = (patrolIndex_ + 1) % patrolPoints_.size();
+			waitRemainingSeconds_ = patrolWaitSeconds;
+			return;
+		}
+	}
+
+	const Vector3 direction = FollowPath(destination, patrolSpeed);
+	if (Length(direction) > 0.0f) {
+		FaceTowards(direction);
+	}
+}
+
+bool Enemy::CanDetectTarget() const {
+	const WorldTransform& transform = GetOwner()->GetTransform();
+	Vector3 toTarget = target_->GetTransform().translation_ - transform.translation_;
+	toTarget.y = 0.0f;
+	const float distance = Length(toTarget);
+	if (distance > detectDistance) {
+		return false;
+	}
+
+	const float yaw = transform.rotation_.y - kModelYawOffset;
+	const Vector3 forward = {std::sin(yaw), 0.0f, std::cos(yaw)};
+	if (distance >= kMinAimDistance && Dot(toTarget * (1.0f / distance), forward) < std::cos(detectHalfAngle)) {
+		return false;
+	}
+	return HasSight();
+}
+
 void Enemy::SubmitPathLines() const {
 	// 床に埋もれないように、少し浮かせて出す。
 	const Vector3 lift = {0.0f, 0.1f, 0.0f};
@@ -103,7 +174,7 @@ bool Enemy::HasSight() const {
 
 Vector3 Enemy::MoveAlongPath() {
 	const float deltaTime = time_->GetDeltaTime();
-	WorldTransform& transform = GetOwner()->GetTransform();
+	const WorldTransform& transform = GetOwner()->GetTransform();
 	const Vector3 targetPosition = target_->GetTransform().translation_;
 
 	repathRemainingSeconds_ -= deltaTime;
@@ -113,16 +184,22 @@ Vector3 Enemy::MoveAlongPath() {
 		nextPathIndex_ = 0;
 	}
 
+	return FollowPath(targetPosition, chaseSpeed);
+}
+
+Vector3 Enemy::FollowPath(const Vector3& destination, float speed) {
+	WorldTransform& transform = GetOwner()->GetTransform();
+
 	// ジグザグに歩かないように、まっすぐ行ける先の点があれば手前の点を飛ばす。
 	while (nextPathIndex_ + 1 < path_.size() && navGrid_->IsStraightWalkable(transform.translation_, path_[nextPathIndex_ + 1])) {
 		nextPathIndex_++;
 	}
 
-	// 道順がないか使い切ったら、相手へ直接向かう。
+	// 道順がないか使い切ったら、行き先へ直接向かう。
 	Vector3 toDestination;
 	while (true) {
 		const bool hasPoint = nextPathIndex_ < path_.size();
-		toDestination = (hasPoint ? path_[nextPathIndex_] : targetPosition) - transform.translation_;
+		toDestination = (hasPoint ? path_[nextPathIndex_] : destination) - transform.translation_;
 		toDestination.y = 0.0f;
 		if (!hasPoint || Length(toDestination) > kArriveDistance) {
 			break;
@@ -135,7 +212,7 @@ Vector3 Enemy::MoveAlongPath() {
 		return {};
 	}
 	const Vector3 direction = toDestination * (1.0f / distance);
-	transform.translation_ += direction * std::min(chaseSpeed * deltaTime, distance);
+	transform.translation_ += direction * std::min(speed * time_->GetDeltaTime(), distance);
 	return direction;
 }
 

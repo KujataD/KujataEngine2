@@ -18,6 +18,7 @@
 #include "Game/Recoil.h"
 #include "Game/SettingsFile.h"
 #include "Game/SettingsSync.h"
+#include "Game/StageRenderer.h"
 #include "Game/TiledBoxMesh.h"
 #include "Game/TuningPanel.h"
 #include "Game/Weapon.h"
@@ -30,7 +31,9 @@
 #include "Renderer/SkinnedMeshRenderer.h"
 #include "Renderer/SpriteRenderer.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <numbers>
@@ -51,13 +54,21 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 
 	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読み、コードで作るメッシュもここで足す。
 	playerModel_ = assets->LoadModel(kPlayerModelPath);
-	for (int i = 0; i < kEnemyCount; i++) {
+	for (int i = 0; i < kEnemyModelCount; i++) {
 		enemyModels_[i] = assets->LoadModel(kEnemyModelPaths[i]);
 	}
+	wallModel_ = assets->LoadModel(kWallModelPath);
+	columnModel_ = assets->LoadModel(kColumnModelPath);
+	crateModel_ = assets->LoadModel(kCrateModelPath);
+	bombMarkModel_ = assets->LoadModel(kBombMarkModelPath);
+	exitMarkModel_ = assets->LoadModel(kExitMarkModelPath);
+	exitFlagModel_ = assets->LoadModel(kExitFlagModelPath);
 	playerGunModel_ = assets->LoadModel(playerSettings.gun.path);
 	enemyGunModel_ = assets->LoadModel(enemySettings.gun.path);
 	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
 	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
+	// 作り直しでステージの大きさが変わっても足りるように、一番大きいステージの床を1枚だけ作る。
+	const float floorSize = static_cast<float>(StageData::kMaxSize) * StageData::kTileSize;
 	floorMesh_ = assets->AddMesh(TiledBoxMesh::Create({floorSize, floorThickness, floorSize}, floorTileSize));
 	fireSound_ = assets->LoadSound(kFireSoundPath);
 	reloadStartSound_ = assets->LoadSound(kReloadStartSoundPath);
@@ -80,17 +91,15 @@ void GameScene::Build(Scene* scene) {
 
 	CreateLight();
 	CreateFloor();
-	// 壁を置くとマス目にも書き込むので、先にマス目を作り直す。
-	navGrid_.Reset(floorSize, gameSettings.navCellSize);
-	for (int i = 0; i < kWallCount; i++) {
-		CreateWall(kWallPositions[i], kWallSizes[i]);
-	}
+	ReloadStage();
+	navGrid_.Reset(stage_, enemySettings.colliderSize.x * 0.5f * gameSettings.characterModelScale);
+	CreateStage();
 
 	GameObject* player = CreatePlayer();
 
 	// 敵は狙う相手として自機を受け取るので、自機の後に作る。
-	for (int i = 0; i < kEnemyCount; i++) {
-		CreateEnemy(enemyModels_[i], kEnemyPositions[i], player, kEnemyNoiseSeeds[i]);
+	for (int i = 0; i < static_cast<int>(stage_.enemies.size()); i++) {
+		CreateEnemy(enemyModels_[i % kEnemyModelCount], stage_.enemies[i], player, static_cast<float>(i) * kEnemyNoiseSeedStep);
 	}
 
 	GameObject* gameRule = scene_->CreateGameObject();
@@ -99,7 +108,7 @@ void GameScene::Build(Scene* scene) {
 
 void GameScene::CreateTuningPanel() {
 	GameObject* panel = scene_->CreateGameObject();
-	panel->AddComponent<TuningPanel>(&playerSettings, &enemySettings, &gameSettings, &debugSettings, settingsFilePath_);
+	panel->AddComponent<TuningPanel>(&playerSettings, &enemySettings, &gameSettings, &debugSettings, settingsFilePath_, &stageError_);
 }
 
 void GameScene::CreateLight() {
@@ -114,20 +123,127 @@ void GameScene::CreateFloor() {
 	floor->AddComponent<MeshRenderer>(floorMesh_, floorTexture_);
 }
 
-void GameScene::CreateWall(const Vector3& position, const Vector3& size) {
-	GameObject* wall = scene_->CreateGameObject();
-	wall->SetLayer(GameLayer::kWall);
-	wall->GetTransform().translation_ = position;
-	wall->GetTransform().scale_ = size;
+void GameScene::ReloadStage() {
+	const int number = std::clamp(debugSettings.stageNumber, 1, kStageCount);
+	const std::filesystem::path filePath = assets_->GetDataDirectory() / (kStagePathHead + std::to_string(number) + kStagePathTail);
 
-	MeshRenderer* renderer = wall->AddComponent<MeshRenderer>(assets_->GetCubeMesh(), assets_->GetWhiteTexture());
-	renderer->tint = gameSettings.wallTint;
+	std::string error;
+	if (LoadStage(filePath, &stage_, &error)) {
+		loadedStageNumber_ = number;
+		stageError_.clear();
+		return;
+	}
+	stageError_ = "stage" + std::to_string(number) + ".csv " + error;
+	printf("ステージを読めません: %s\n", stageError_.c_str());
+}
+
+void GameScene::CreateStage() {
+	StageRenderer* renderer = scene_->CreateGameObject()->AddComponent<StageRenderer>();
+	for (int row = 0; row < stage_.depth; row++) {
+		for (int column = 0; column < stage_.width; column++) {
+			const Tile tile = stage_.GetTile(column, row);
+			const Vector3 center = stage_.GetTileCenter(column, row);
+			if (tile == Tile::Wall) {
+				AddWallModels(renderer, column, row);
+			} else if (tile == Tile::Crate) {
+				renderer->Add(crateModel_, MakeAffineMatrix({kCrateScale, kCrateScale, kCrateScale}, {}, center));
+				CreateBlocker(center + Vector3{0.0f, kCrateSize * 0.5f, 0.0f}, {kCrateSize, kCrateSize, kCrateSize});
+			}
+		}
+	}
+	CreateWallColliders();
+
+	const Vector3 lift = {0.0f, kMarkHeight, 0.0f};
+	renderer->Add(bombMarkModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, stage_.bombPoint + lift));
+	renderer->Add(exitMarkModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, stage_.exitPoint + lift));
+	renderer->Add(exitFlagModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, stage_.exitPoint));
+}
+
+void GameScene::AddWallModels(StageRenderer* renderer, int column, int row) const {
+	const bool left = stage_.GetTile(column - 1, row) == Tile::Wall;
+	const bool right = stage_.GetTile(column + 1, row) == Tile::Wall;
+	const bool back = stage_.GetTile(column, row - 1) == Tile::Wall;
+	const bool front = stage_.GetTile(column, row + 1) == Tile::Wall;
+	const Vector3 center = stage_.GetTileCenter(column, row);
+	const float quarterTurn = std::numbers::pi_v<float> * 0.5f;
+
+	// 壁のモデルはZの向きに1マス分あるので、まっすぐ続くマスはそのまま置く。
+	if (left && right && !back && !front) {
+		renderer->Add(wallModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {0.0f, quarterTurn, 0.0f}, center));
+		return;
+	}
+	if (back && front && !left && !right) {
+		renderer->Add(wallModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, center));
+		return;
+	}
+
+	// 角や端や分かれ道は、中心の柱から、つながる向きへ半分の長さの壁を伸ばす。
+	renderer->Add(columnModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, center));
+	const Vector3 half = {1.0f, 1.0f, 0.5f};
+	const float offset = StageData::kTileSize * 0.25f;
+	if (left) {
+		renderer->Add(wallModel_, MakeAffineMatrix(half, {0.0f, quarterTurn, 0.0f}, center + Vector3{-offset, 0.0f, 0.0f}));
+	}
+	if (right) {
+		renderer->Add(wallModel_, MakeAffineMatrix(half, {0.0f, quarterTurn, 0.0f}, center + Vector3{offset, 0.0f, 0.0f}));
+	}
+	if (back) {
+		renderer->Add(wallModel_, MakeAffineMatrix(half, {}, center + Vector3{0.0f, 0.0f, offset}));
+	}
+	if (front) {
+		renderer->Add(wallModel_, MakeAffineMatrix(half, {}, center + Vector3{0.0f, 0.0f, -offset}));
+	}
+}
+
+void GameScene::CreateWallColliders() {
+	const auto isWall = [this](int column, int row) { return stage_.GetTile(column, row) == Tile::Wall; };
+	const float height = kWallHeight;
+
+	// 横に2マス以上続く壁。
+	for (int row = 0; row < stage_.depth; row++) {
+		for (int column = 0; column < stage_.width; column++) {
+			if (!isWall(column, row) || isWall(column - 1, row) || !isWall(column + 1, row)) {
+				continue;
+			}
+			int last = column;
+			while (isWall(last + 1, row)) {
+				last++;
+			}
+			const Vector3 center = (stage_.GetTileCenter(column, row) + stage_.GetTileCenter(last, row)) * 0.5f;
+			const float length = static_cast<float>(last - column) * StageData::kTileSize + kWallThickness;
+			CreateBlocker(center + Vector3{0.0f, height * 0.5f, 0.0f}, {length, height, kWallThickness});
+		}
+	}
+
+	// 縦に2マス以上続く壁と、どこにもつながらない1マスの壁。
+	for (int column = 0; column < stage_.width; column++) {
+		for (int row = 0; row < stage_.depth; row++) {
+			if (!isWall(column, row) || isWall(column, row - 1)) {
+				continue;
+			}
+			const bool isAlone = !isWall(column, row + 1) && !isWall(column - 1, row) && !isWall(column + 1, row);
+			if (!isWall(column, row + 1) && !isAlone) {
+				continue;
+			}
+			int last = row;
+			while (isWall(column, last + 1)) {
+				last++;
+			}
+			const Vector3 center = (stage_.GetTileCenter(column, row) + stage_.GetTileCenter(column, last)) * 0.5f;
+			const float length = static_cast<float>(last - row) * StageData::kTileSize + kWallThickness;
+			CreateBlocker(center + Vector3{0.0f, height * 0.5f, 0.0f}, {kWallThickness, height, length});
+		}
+	}
+}
+
+void GameScene::CreateBlocker(const Vector3& center, const Vector3& size) {
+	GameObject* blocker = scene_->CreateGameObject();
+	blocker->SetLayer(GameLayer::kWall);
+	blocker->GetTransform().translation_ = center;
+	blocker->GetTransform().scale_ = size;
 
 	// 動かない物なのでRigidbodyは付けず、当たった相手だけが押し出される。
-	wall->AddComponent<BoxColliderComponent>();
-
-	// 敵の横幅の半分だけ太らせて、道順が壁の角をかすめないようにする。
-	navGrid_.Block(position, size, enemySettings.colliderSize.x * 0.5f * gameSettings.characterModelScale);
+	blocker->AddComponent<BoxColliderComponent>();
 }
 
 Animator* GameScene::AddAnimatedModel(GameObject* gameObject, const ModelHandles& model) {
@@ -138,7 +254,7 @@ Animator* GameScene::AddAnimatedModel(GameObject* gameObject, const ModelHandles
 GameObject* GameScene::CreatePlayer() {
 	GameObject* player = scene_->CreateGameObject();
 	player->SetLayer(GameLayer::kPlayer);
-	player->GetTransform().translation_ = kPlayerPosition;
+	player->GetTransform().translation_ = stage_.playerStart;
 	const float scale = gameSettings.characterModelScale;
 	player->GetTransform().scale_ = {scale, scale, scale};
 	SettingsSync* sync = player->AddComponent<SettingsSync>();
@@ -237,10 +353,14 @@ GameObject* GameScene::CreatePlayer() {
 	return player;
 }
 
-void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, GameObject* target, float noiseSeed) {
+void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEnemy, GameObject* target, float noiseSeed) {
 	GameObject* enemy = scene_->CreateGameObject();
 	enemy->SetLayer(GameLayer::kEnemy);
-	enemy->GetTransform().translation_ = position;
+	enemy->GetTransform().translation_ = stageEnemy.patrolPoints.front();
+
+	// 次の点があればそちらを向いて始め、なければ手前を向いて見張る。
+	const Vector3 ahead = stageEnemy.patrolPoints.size() > 1 ? stageEnemy.patrolPoints[1] - stageEnemy.patrolPoints[0] : Vector3{0.0f, 0.0f, -1.0f};
+	enemy->GetTransform().rotation_.y = std::atan2(ahead.x, ahead.z);
 	const float scale = gameSettings.characterModelScale;
 	enemy->GetTransform().scale_ = {scale, scale, scale};
 	SettingsSync* sync = enemy->AddComponent<SettingsSync>();
@@ -260,7 +380,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 	weapon->bulletLayer = GameLayer::kEnemyBullet;
 	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kPlayer) | GameLayer::ToMask(GameLayer::kWall);
 
-	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, noiseSeed);
+	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, stageEnemy.patrolPoints, noiseSeed);
 	behavior->sightLayerMask = GameLayer::ToMask(GameLayer::kWall);
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemySettings.hp);
@@ -287,6 +407,10 @@ void GameScene::CreateEnemy(const ModelHandles& model, const Vector3& position, 
 		behavior->wanderFrequency = enemySettings.wanderFrequency;
 		behavior->repathSeconds = enemySettings.repathSeconds;
 		behavior->corpseSeconds = enemySettings.corpseSeconds;
+		behavior->patrolSpeed = enemySettings.patrolSpeed;
+		behavior->patrolWaitSeconds = enemySettings.patrolWaitSeconds;
+		behavior->detectDistance = enemySettings.detectDistance;
+		behavior->detectHalfAngle = enemySettings.detectHalfAngle;
 		behavior->isFrozen = debugSettings.areEnemiesFrozen;
 		behavior->showsPath = debugSettings.showsEnemyPaths;
 	};

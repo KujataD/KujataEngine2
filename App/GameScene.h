@@ -7,6 +7,7 @@
 #include "Game/GameSettings.h"
 #include "Game/NavGrid.h"
 #include "Game/PlayerSettings.h"
+#include "Game/StageData.h"
 #include "Interface/AssetHandle.h"
 #include "Interface/IAssetLibrary.h"
 #include "Interface/IInputActions.h"
@@ -14,10 +15,12 @@
 #include "SceneGraph/Scene.h"
 
 #include <filesystem>
+#include <string>
 
 class Health;
 class PlayerController;
 class Recoil;
+class StageRenderer;
 class Weapon;
 
 namespace KujataEngine {
@@ -41,11 +44,8 @@ public:
 	/// </summary>
 	void Build(KujataEngine::Scene* scene);
 
-	// 床の一辺の長さと厚み。
-	float floorSize = 40.0f;
+	// 床の厚みと、床の画像1枚が並ぶ一辺の長さ。
 	float floorThickness = 0.2f;
-
-	// 床の画像1枚が並ぶ一辺の長さ。
 	float floorTileSize = 2.0f;
 
 	// 自機と敵とゲーム全体の調整項目で、調整パネルで書き換える。
@@ -75,28 +75,43 @@ private:
 	static constexpr const char* kReloadMidSoundPath = "Sounds/se_reload_mid.mp3";
 	static constexpr const char* kReloadEndSoundPath = "Sounds/se_reload_end.mp3";
 
-	// 敵の数と、敵ごとに順に使うモデル。
-	static constexpr int kEnemyCount = 3;
-	static constexpr const char* kEnemyModelPaths[kEnemyCount] = {
+	// 敵に順に使うモデル。
+	static constexpr int kEnemyModelCount = 3;
+	static constexpr const char* kEnemyModelPaths[kEnemyModelCount] = {
 	    "Kenney/mini-characters/Models/FBX format/character-male-b.fbx",
 	    "Kenney/mini-characters/Models/FBX format/character-male-d.fbx",
 	    "Kenney/mini-characters/Models/FBX format/character-female-c.fbx",
 	};
 
-	// 敵を置く位置と、敵ごとに別の揺れ方にするノイズの種。
-	static constexpr KujataEngine::Vector3 kEnemyPositions[kEnemyCount] = {{-2.5f, 0.0f, 4.0f}, {0.0f, 0.0f, 4.0f}, {2.5f, 0.0f, 4.0f}};
-	static constexpr float kEnemyNoiseSeeds[kEnemyCount] = {0.0f, -10.0f, 10.0f};
+	// 敵ごとに別の揺れ方にするノイズの種の間隔。
+	static constexpr float kEnemyNoiseSeedStep = 10.0f;
+
+	// ステージの数と、マップのCSVのデータのフォルダからの場所。{}の代わりに番号を入れる。
+	static constexpr int kStageCount = 3;
+	static constexpr const char* kStagePathHead = "Stages/stage";
+	static constexpr const char* kStagePathTail = ".csv";
+
+	// 壁と木箱と目印のモデル。
+	static constexpr const char* kWallModelPath = "Kenney/prototype-kit/Models/FBX format/wall.fbx";
+	static constexpr const char* kColumnModelPath = "Kenney/prototype-kit/Models/FBX format/column.fbx";
+	static constexpr const char* kCrateModelPath = "Kenney/prototype-kit/Models/FBX format/crate.fbx";
+	static constexpr const char* kBombMarkModelPath = "Kenney/prototype-kit/Models/FBX format/indicator-special-cross.fbx";
+	static constexpr const char* kExitMarkModelPath = "Kenney/prototype-kit/Models/FBX format/indicator-special-area.fbx";
+	static constexpr const char* kExitFlagModelPath = "Kenney/prototype-kit/Models/FBX format/flag.fbx";
+
+	// 壁の当たり判定の厚みと高さで、壁のモデルに合わせる。
+	static constexpr float kWallThickness = 0.2f;
+	static constexpr float kWallHeight = 1.0f;
+
+	// 木箱のモデル(一辺0.5)に掛ける大きさと、掛けた後の一辺の長さ。
+	static constexpr float kCrateScale = 1.6f;
+	static constexpr float kCrateSize = 0.5f * kCrateScale;
+
+	// 床の目印を、床にめり込まないように浮かせる高さ。
+	static constexpr float kMarkHeight = 0.01f;
 
 	// 撃ち続けている扱いをやめるまでの秒数にするときに、自機の弾の間隔へ足す秒数。
 	static constexpr float kFiringMarginSeconds = 0.1f;
-
-	// 壁の中心の位置と大きさで、床の上に立つように中心の高さを大きさの半分にする。
-	static constexpr int kWallCount = 3;
-	static constexpr KujataEngine::Vector3 kWallPositions[kWallCount] = {{-3.0f, 1.0f, 1.5f}, {4.0f, 1.0f, 0.0f}, {-6.0f, 1.0f, -3.0f}};
-	static constexpr KujataEngine::Vector3 kWallSizes[kWallCount] = {{4.0f, 2.0f, 0.5f}, {0.5f, 2.0f, 5.0f}, {0.5f, 2.0f, 4.0f}};
-
-	// 自機を置く位置。
-	static constexpr KujataEngine::Vector3 kPlayerPosition = {0.0f, 0.0f, -1.0f};
 
 	/// <summary>
 	/// 調整パネルを置く。
@@ -114,9 +129,29 @@ private:
 	void CreateFloor();
 
 	/// <summary>
-	/// 人と弾を止め、視界を遮る箱の壁を置く。
+	/// 今の番号のステージのCSVを読み直す。読めなければ前のマップのままにして、理由を覚える。
 	/// </summary>
-	void CreateWall(const KujataEngine::Vector3& position, const KujataEngine::Vector3& size);
+	void ReloadStage();
+
+	/// <summary>
+	/// ステージの壁と木箱と目印を置く。
+	/// </summary>
+	void CreateStage();
+
+	/// <summary>
+	/// 隣の壁とつながる向きに合わせて、壁のマス1つ分の見た目を足す。
+	/// </summary>
+	void AddWallModels(StageRenderer* renderer, int column, int row) const;
+
+	/// <summary>
+	/// 横か縦に続く壁を、まとめて1つの当たり判定にする。
+	/// </summary>
+	void CreateWallColliders();
+
+	/// <summary>
+	/// 人と弾を止め、視界を遮る、見えない箱を置く。
+	/// </summary>
+	void CreateBlocker(const KujataEngine::Vector3& center, const KujataEngine::Vector3& size);
 
 	/// <summary>
 	/// 自機を置き、カメラと照準も一緒に置いて、自機を返す。
@@ -129,9 +164,9 @@ private:
 	KujataEngine::Animator* AddAnimatedModel(KujataEngine::GameObject* gameObject, const KujataEngine::ModelHandles& model);
 
 	/// <summary>
-	/// 自機の弾とほかの敵に当たり、targetへ揺れながら近づいて撃つ敵を置く。
+	/// 自機の弾とほかの敵に当たり、巡回してtargetを見つけると撃つ敵を置く。
 	/// </summary>
-	void CreateEnemy(const KujataEngine::ModelHandles& model, const KujataEngine::Vector3& position, KujataEngine::GameObject* target, float noiseSeed);
+	void CreateEnemy(const KujataEngine::ModelHandles& model, const StageEnemy& stageEnemy, KujataEngine::GameObject* target, float noiseSeed);
 
 	/// <summary>
 	/// 画面に貼る画像を1枚だけ持つ物を置く。位置と大きさは持ち主のコンポーネントが毎フレーム決める。
@@ -162,12 +197,23 @@ private:
 	// 調整項目を保存するファイル。
 	std::filesystem::path settingsFilePath_;
 
+	// 今出しているステージと、その番号と、読めなかった理由。
+	StageData stage_;
+	int loadedStageNumber_ = 0;
+	std::string stageError_;
+
 	// 敵が道順を調べる、壁を書き込んだマス目。
 	NavGrid navGrid_;
 
 	// Setupで用意しておくアセット。
 	KujataEngine::ModelHandles playerModel_;
-	KujataEngine::ModelHandles enemyModels_[kEnemyCount];
+	KujataEngine::ModelHandles enemyModels_[kEnemyModelCount];
+	KujataEngine::ModelHandles wallModel_;
+	KujataEngine::ModelHandles columnModel_;
+	KujataEngine::ModelHandles crateModel_;
+	KujataEngine::ModelHandles bombMarkModel_;
+	KujataEngine::ModelHandles exitMarkModel_;
+	KujataEngine::ModelHandles exitFlagModel_;
 	KujataEngine::ModelHandles playerGunModel_;
 	KujataEngine::ModelHandles enemyGunModel_;
 	KujataEngine::TextureHandle floorTexture_;

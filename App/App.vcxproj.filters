@@ -22,6 +22,8 @@
     <ClCompile Include="Game\Weapon.cpp" />
     <ClCompile Include="Game\NavGrid.cpp" />
     <ClCompile Include="Game\SettingsFile.cpp" />
+    <ClCompile Include="Game\StageData.cpp" />
+    <ClCompile Include="Game\StageRenderer.cpp" />
     <ClCompile Include="Game\TuningPanel.cpp" />
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="Rendering\VisionShadePass.cpp" />
@@ -61,6 +63,8 @@
     <ClInclude Include="Game\GameSettings.h" />
     <ClInclude Include="Game\SettingsFile.h" />
     <ClInclude Include="Game\SettingsSync.h" />
+    <ClInclude Include="Game\StageData.h" />
+    <ClInclude Include="Game\StageRenderer.h" />
     <ClInclude Include="Game\TuningPanel.h" />
     <ClInclude Include="Application.h" />
     <ClInclude Include="GameScene.h" />

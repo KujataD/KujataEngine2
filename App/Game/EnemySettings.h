@@ -28,6 +28,14 @@ struct EnemySettings {
 	// 相手が壁に隠れて回り込む間に、道順を調べ直す間隔の秒数。
 	float repathSeconds = 0.5f;
 
+	// 巡回で1秒に進む距離と、点に着いてから次へ向かうまでの秒数。
+	float patrolSpeed = 1.0f;
+	float patrolWaitSeconds = 1.0f;
+
+	// 巡回中に自機に気づく距離と、向いている向きから片側への角度(ラジアン)。
+	float detectDistance = 6.0f;
+	float detectHalfAngle = 0.9f;
+
 	// HPがなくなってから消えるまでの秒数。
 	float corpseSeconds = 1.5f;
 

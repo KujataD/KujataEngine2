@@ -118,6 +118,10 @@ template<typename Archive> void Visit(Archive& archive, EnemySettings& enemy) {
 	archive("wanderFrequency", enemy.wanderFrequency);
 	archive("repathSeconds", enemy.repathSeconds);
 	archive("corpseSeconds", enemy.corpseSeconds);
+	archive("patrolSpeed", enemy.patrolSpeed);
+	archive("patrolWaitSeconds", enemy.patrolWaitSeconds);
+	archive("detectDistance", enemy.detectDistance);
+	archive("detectHalfAngle", enemy.detectHalfAngle);
 	archive("fireInterval", enemy.fireInterval);
 	archive("bulletSpeed", enemy.bulletSpeed);
 	archive("bulletDamage", enemy.bulletDamage);
@@ -132,8 +136,6 @@ template<typename Archive> void Visit(Archive& archive, GameSettings& game) {
 	archive("hipLookAhead", game.hipLookAhead);
 	archive("aimLookAhead", game.aimLookAhead);
 	archive("characterModelScale", game.characterModelScale);
-	archive("navCellSize", game.navCellSize);
-	archive("wallTint", game.wallTint);
 }
 
 } // namespace

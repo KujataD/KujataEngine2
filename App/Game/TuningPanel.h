@@ -17,14 +17,16 @@ class TuningPanel : public KujataEngine::Component {
 public:
 	/// <summary>
 	/// 渡す設定は、このコンポーネントより長く残るものにする。filePathは保存と読み込みに使うファイル。
+	/// stageErrorは、ステージを読めなかった理由で、読めていれば空。
 	/// </summary>
-	TuningPanel(PlayerSettings* player, EnemySettings* enemy, GameSettings* game, DebugSettings* debug, const std::filesystem::path& filePath);
+	TuningPanel(PlayerSettings* player, EnemySettings* enemy, GameSettings* game, DebugSettings* debug, const std::filesystem::path& filePath, const std::string* stageError);
 
 	void Start() override;
 	void Update() override;
 
 private:
 	void DrawFileButtons();
+	void DrawStageTab();
 	void DrawPlayerTab();
 	void DrawEnemyTab();
 	void DrawGameTab();
@@ -36,6 +38,7 @@ private:
 	GameSettings* game_;
 	DebugSettings* debug_;
 	std::filesystem::path filePath_;
+	const std::string* stageError_;
 
 	// 保存や読み込みの結果を知らせる文。
 	std::string status_;

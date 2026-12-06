@@ -8,24 +8,17 @@
 
 using namespace KujataEngine;
 
-void NavGrid::Reset(float areaSize, float cellSize) {
-	areaSize_ = areaSize;
-	cellSize_ = cellSize;
-	const uint32_t count = static_cast<uint32_t>(std::ceil(areaSize / cellSize));
+void NavGrid::Reset(const StageData& stage, float agentRadius) {
+	agentRadius_ = agentRadius;
 
 	// 前の壁が残らないように、一度空にする。
 	grid_.cells.clear();
-	grid_.ResizeGridCells(count, count);
-}
-
-void NavGrid::Block(const Vector3& center, const Vector3& size, float margin) {
-	const float halfX = size.x * 0.5f + margin;
-	const float halfZ = size.z * 0.5f + margin;
-	for (uint32_t y = 0; y < grid_.height; y++) {
-		for (uint32_t x = 0; x < grid_.width; x++) {
-			const Vector3 cell = ToWorld({x, y}, 0.0f);
-			if (std::abs(cell.x - center.x) <= halfX && std::abs(cell.z - center.z) <= halfZ) {
-				grid_.cells[y][x].walkable = false;
+	grid_.ResizeGridCells(static_cast<uint32_t>(stage.width), static_cast<uint32_t>(stage.depth));
+	for (int row = 0; row < stage.depth; row++) {
+		for (int column = 0; column < stage.width; column++) {
+			if (stage.GetTile(column, row) != Tile::Floor) {
+				// 表は上の行ほど奥なので、行を裏返す。
+				grid_.cells[stage.depth - 1 - row][column].walkable = false;
 			}
 		}
 	}
@@ -34,7 +27,20 @@ void NavGrid::Block(const Vector3& center, const Vector3& size, float margin) {
 bool NavGrid::IsStraightWalkable(const Vector3& from, const Vector3& to) const {
 	Vector3 offset = to - from;
 	offset.y = 0.0f;
-	const int sampleCount = std::max(1, static_cast<int>(std::ceil(Length(offset) / (cellSize_ * kSampleRatio))));
+	const float length = Length(offset);
+	if (length <= 0.0f) {
+		return IsLineWalkable(from, to);
+	}
+
+	// 体の左右の端も通れるかを調べて、角に引っかからないようにする。
+	const Vector3 side = Vector3{offset.z, 0.0f, -offset.x} * (agentRadius_ / length);
+	return IsLineWalkable(from, to) && IsLineWalkable(from + side, to + side) && IsLineWalkable(from - side, to - side);
+}
+
+bool NavGrid::IsLineWalkable(const Vector3& from, const Vector3& to) const {
+	Vector3 offset = to - from;
+	offset.y = 0.0f;
+	const int sampleCount = std::max(1, static_cast<int>(std::ceil(Length(offset) / (StageData::kTileSize * kSampleRatio))));
 	for (int i = 0; i <= sampleCount; i++) {
 		const BahamutAI::GridIndex index = ToIndex(from + offset * (static_cast<float>(i) / static_cast<float>(sampleCount)));
 		if (!grid_.IsWalkable(index.x, index.y)) {
@@ -62,16 +68,18 @@ std::vector<Vector3> NavGrid::FindPath(const Vector3& from, const Vector3& to) c
 }
 
 BahamutAI::GridIndex NavGrid::ToIndex(const Vector3& position) const {
-	const auto toCell = [this](float value, uint32_t count) {
-		const int cell = static_cast<int>(std::floor((value + areaSize_ * 0.5f) / cellSize_));
+	const auto toCell = [](float value, uint32_t count) {
+		const int cell = static_cast<int>(std::floor(value / StageData::kTileSize + static_cast<float>(count) * 0.5f));
 		return static_cast<uint32_t>(std::clamp(cell, 0, static_cast<int>(count) - 1));
 	};
 	return {toCell(position.x, grid_.width), toCell(position.z, grid_.height)};
 }
 
 Vector3 NavGrid::ToWorld(const BahamutAI::GridIndex& index, float height) const {
-	const float origin = -areaSize_ * 0.5f;
-	return {origin + (static_cast<float>(index.x) + 0.5f) * cellSize_, height, origin + (static_cast<float>(index.y) + 0.5f) * cellSize_};
+	const auto toPosition = [](uint32_t cell, uint32_t count) {
+		return (static_cast<float>(cell) + 0.5f - static_cast<float>(count) * 0.5f) * StageData::kTileSize;
+	};
+	return {toPosition(index.x, grid_.width), height, toPosition(index.y, grid_.height)};
 }
 
 bool NavGrid::FindWalkableIndex(const Vector3& position, BahamutAI::GridIndex* index) const {

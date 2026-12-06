@@ -54,6 +54,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\Core\Assert.h" />
+    <ClInclude Include="include\Core\Csv\CsvFile.h" />
     <ClInclude Include="include\Core\FrameLoop.h" />
     <ClInclude Include="include\Core\Geometry\AABB.h" />
     <ClInclude Include="include\Core\Geometry\Shapes.h" />
@@ -77,6 +78,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Assert.cpp" />
+    <ClCompile Include="src\Csv\CsvFile.cpp" />
     <ClCompile Include="src\FrameLoop.cpp" />
     <ClCompile Include="src\Geometry\Intersection.cpp" />
     <ClCompile Include="src\Geometry\Segment.cpp" />

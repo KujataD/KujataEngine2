@@ -2,24 +2,20 @@
 
 #include "BahamutAI/Navigation/Grid.h"
 #include "Core/Math/Vector3.h"
+#include "StageData.h"
 
 #include <vector>
 
 /// <summary>
-/// 原点を中心にした床を同じ大きさのマスに分けて壁のマスを覚え、BahamutAIのA*で壁を回り込む道順を求める。
+/// ステージのマスごとに通れるかを覚え、BahamutAIのA*で壁を回り込む道順を求める。
 /// </summary>
 class NavGrid {
 public:
 	/// <summary>
-	/// 一辺areaSizeの床を、一辺cellSizeのマスに分け直して、どのマスも通れるようにする。
+	/// ステージの大きさのマス目を作り直し、壁と木箱のマスを通れなくする。
+	/// agentRadiusは歩く物の横幅の半分で、まっすぐ行けるかを調べるときの太さにする。
 	/// </summary>
-	void Reset(float areaSize, float cellSize);
-
-	/// <summary>
-	/// 中心center、大きさsizeの箱を、marginだけ太らせた範囲に中心があるマスを通れなくする。
-	/// marginは、歩く物が壁の角に引っかからないように、その横幅の半分にする。
-	/// </summary>
-	void Block(const KujataEngine::Vector3& center, const KujataEngine::Vector3& size, float margin);
+	void Reset(const StageData& stage, float agentRadius);
 
 	/// <summary>
 	/// fromからtoまで、通れないマスを踏まずにまっすぐ行ければtrueを返す。
@@ -40,7 +36,12 @@ private:
 	static constexpr float kSampleRatio = 0.25f;
 
 	/// <summary>
-	/// 世界の点があるマスを返し、床の外なら端のマスにする。
+	/// fromからtoへの線の上のマスが、全部通れればtrueを返す。
+	/// </summary>
+	bool IsLineWalkable(const KujataEngine::Vector3& from, const KujataEngine::Vector3& to) const;
+
+	/// <summary>
+	/// 世界の点があるマスを返し、ステージの外なら端のマスにする。
 	/// </summary>
 	BahamutAI::GridIndex ToIndex(const KujataEngine::Vector3& position) const;
 
@@ -54,8 +55,7 @@ private:
 	/// </summary>
 	bool FindWalkableIndex(const KujataEngine::Vector3& position, BahamutAI::GridIndex* index) const;
 
-	// A*に渡すマス目で、xは世界のX、yは世界のZに当たる。
+	// A*に渡すマス目で、xは世界のX、yは世界のZが大きいほど大きい。
 	BahamutAI::Grid grid_ = {};
-	float areaSize_ = 0.0f;
-	float cellSize_ = 1.0f;
+	float agentRadius_ = 0.0f;
 };

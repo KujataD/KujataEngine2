@@ -9,6 +9,9 @@ struct DebugSettings {
 	bool showsVisionOutline = false;
 	bool showsEnemyPaths = false;
 
+	// 次に作り直すときに読むステージの番号で、1から始まる。
+	int stageNumber = 1;
+
 	// 調整パネルがマウスを使っている間はtrueで、パネルが毎フレーム書く。
 	bool isPanelUsingMouse = false;
 };

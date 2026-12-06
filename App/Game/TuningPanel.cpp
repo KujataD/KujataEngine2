@@ -9,7 +9,8 @@
 
 using namespace KujataEngine;
 
-TuningPanel::TuningPanel(PlayerSettings* player, EnemySettings* enemy, GameSettings* game, DebugSettings* debug, const std::filesystem::path& filePath) {
+TuningPanel::TuningPanel(PlayerSettings* player, EnemySettings* enemy, GameSettings* game, DebugSettings* debug, const std::filesystem::path& filePath, const std::string* stageError) {
+	stageError_ = stageError;
 	player_ = player;
 	enemy_ = enemy;
 	game_ = game;
@@ -67,6 +68,10 @@ void TuningPanel::Update() {
 	if (ImGui::Begin("調整")) {
 		DrawFileButtons();
 		if (ImGui::BeginTabBar("tabs")) {
+			if (ImGui::BeginTabItem("ステージ")) {
+				DrawStageTab();
+				ImGui::EndTabItem();
+			}
 			if (ImGui::BeginTabItem("自機")) {
 				DrawPlayerTab();
 				ImGui::EndTabItem();
@@ -104,6 +109,21 @@ void TuningPanel::DrawFileButtons() {
 	}
 	if (!status_.empty()) {
 		ImGui::TextWrapped("%s", status_.c_str());
+	}
+}
+
+void TuningPanel::DrawStageTab() {
+	for (int number = 1; number <= 3; number++) {
+		const std::string label = "ステージ " + std::to_string(number);
+		if (ImGui::RadioButton(label.c_str(), debug_->stageNumber == number)) {
+			debug_->stageNumber = number;
+			sceneSwitcher_->ChangeScene(SceneName::kGame);
+		}
+	}
+	ImGui::TextWrapped("マップは Data/Stages のCSVで直し、保存してから「ゲームを作り直す」を押します。");
+	if (!stageError_->empty()) {
+		ImGui::TextColored({1.0f, 0.4f, 0.4f, 1.0f}, "読めないので、前のマップを出しています。");
+		ImGui::TextWrapped("%s", stageError_->c_str());
 	}
 }
 
@@ -161,6 +181,12 @@ void TuningPanel::DrawEnemyTab() {
 		SliderFloat("道順を調べ直す間隔(秒)", &enemy_->repathSeconds, 0.05f, 3.0f);
 		SliderFloat("倒れて消えるまで(秒)", &enemy_->corpseSeconds, 0.0f, 10.0f, "%.1f");
 	}
+	if (ImGui::CollapsingHeader("巡回と気づき", ImGuiTreeNodeFlags_DefaultOpen)) {
+		SliderFloat("巡回の速さ", &enemy_->patrolSpeed, 0.0f, 5.0f);
+		SliderFloat("点で待つ秒数", &enemy_->patrolWaitSeconds, 0.0f, 10.0f, "%.1f");
+		SliderFloat("気づく距離", &enemy_->detectDistance, 0.0f, 20.0f, "%.1f");
+		ImGui::SliderAngle("気づく片側の角度", &enemy_->detectHalfAngle, 0.0f, 180.0f, "%.0f deg", kClamp);
+	}
 	if (ImGui::CollapsingHeader("射撃", ImGuiTreeNodeFlags_DefaultOpen)) {
 		SliderFloat("撃つ間隔(秒)", &enemy_->fireInterval, 0.05f, 5.0f);
 		SliderFloat("弾の速さ", &enemy_->bulletSpeed, 1.0f, 80.0f, "%.1f");
@@ -183,8 +209,6 @@ void TuningPanel::DrawGameTab() {
 	SliderFloat("構えの先読み", &game_->aimLookAhead, 0.0f, 8.0f);
 	RebuildHeading();
 	SliderFloat("キャラの大きさ", &game_->characterModelScale, 0.5f, 3.0f);
-	SliderFloat("道順のマスの大きさ", &game_->navCellSize, 0.2f, 2.0f);
-	ImGui::ColorEdit4("壁の色", &game_->wallTint.x);
 }
 
 void TuningPanel::DrawDebugTab() {
