@@ -1,2 +1,4 @@
 # テキストはリポジトリの中ではLF、作業フォルダではVisual Studioの標準のCRLFにする。
 * text=auto eol=crlf
+# シェルスクリプトは bash が読むので、作業フォルダでもLFにする。
+*.sh text eol=lf
