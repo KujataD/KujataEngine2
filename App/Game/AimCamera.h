@@ -1,12 +1,8 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/IInputActions.h"
-#include "Interface/ITime.h"
-#include "Interface/IWindow.h"
+#include "KujataEngine.h"
 #include "PlayerController.h"
 #include "Recoil.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// 真上から自機を追い、マウスの方へ視界を先にずらすカメラで、構えている間は大きくずらし、撃つと反動で押される。

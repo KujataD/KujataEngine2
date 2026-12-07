@@ -1,8 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/ITime.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 #include <random>
 

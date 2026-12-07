@@ -1,10 +1,6 @@
 #include "PlayerController.h"
 
-#include "Core/Math/Matrix4x4.h"
 #include "HeldModelRenderer.h"
-#include "Physics/ColliderComponent.h"
-#include "Physics/RigidbodyComponent.h"
-#include "SceneGraph/GameObject.h"
 
 #include <algorithm>
 #include <cmath>
@@ -171,7 +167,6 @@ void PlayerController::FaceTowards(const Vector3& direction) {
 	// Zの正の向きを0とした角度に、モデルのずれを足す。
 	GetOwner()->GetTransform().rotation_.y = std::atan2(direction.x, direction.z) + kModelYawOffset;
 }
-
 
 void PlayerController::ReturnPulledMouse(const Vector2& mousePosition) {
 	const Vector3 kick = recoil_->GetKickOffset();

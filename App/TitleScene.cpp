@@ -1,9 +1,6 @@
 #include "TitleScene.h"
 
 #include "Game/TitleRule.h"
-#include "Renderer/Camera.h"
-#include "Renderer/DirectionalLight.h"
-#include "Renderer/MeshRenderer.h"
 
 using namespace KujataEngine;
 

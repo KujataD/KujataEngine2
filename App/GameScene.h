@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Core/Math/Vector4.h"
+#include "KujataEngine.h"
 #include "Game/DebugSettings.h"
 #include "Game/EnemySettings.h"
 #include "Game/GameSettings.h"
@@ -9,11 +8,6 @@
 #include "Game/NoiseBoard.h"
 #include "Game/PlayerSettings.h"
 #include "Game/StageData.h"
-#include "Interface/AssetHandle.h"
-#include "Interface/IAssetLibrary.h"
-#include "Interface/IInputActions.h"
-#include "Interface/IWindow.h"
-#include "SceneGraph/Scene.h"
 
 #include <filesystem>
 #include <string>

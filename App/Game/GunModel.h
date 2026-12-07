@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 
 /// <summary>
 /// 手に持たせる銃の見た目。

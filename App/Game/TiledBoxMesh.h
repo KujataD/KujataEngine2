@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/AssetData.h"
+#include "KujataEngine.h"
 
 /// <summary>
 /// どの面にも画像が決まった長さごとに1枚並ぶようにUVを付けた、箱のメッシュを作る。

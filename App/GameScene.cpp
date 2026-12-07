@@ -1,6 +1,5 @@
 #include "GameScene.h"
 
-#include "Core/Math/Matrix4x4.h"
 #include "Game/AimCamera.h"
 #include "Game/BombHud.h"
 #include "Game/BombObjective.h"
@@ -26,14 +25,6 @@
 #include "Game/TiledBoxMesh.h"
 #include "Game/TuningPanel.h"
 #include "Game/Weapon.h"
-#include "Physics/ColliderComponent.h"
-#include "Physics/RigidbodyComponent.h"
-#include "Renderer/Animator.h"
-#include "Renderer/Camera.h"
-#include "Renderer/DirectionalLight.h"
-#include "Renderer/MeshRenderer.h"
-#include "Renderer/SkinnedMeshRenderer.h"
-#include "Renderer/SpriteRenderer.h"
 
 #include <algorithm>
 #include <array>

@@ -1,14 +1,9 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "Health.h"
-#include "Interface/ILineRenderer.h"
-#include "Interface/IPhysicsQuery.h"
-#include "Interface/ITime.h"
 #include "NavGrid.h"
 #include "NoiseBoard.h"
-#include "SceneGraph/Component.h"
-#include "SceneGraph/GameObject.h"
 #include "Weapon.h"
 
 #include <cstddef>

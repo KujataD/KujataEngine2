@@ -1,12 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Core/Math/Vector4.h"
-#include "SceneGraph/Component.h"
-#include "Interface/AssetHandle.h"
-#include "Interface/IAudio.h"
-#include "Interface/IPhysicsQuery.h"
-#include "Interface/ITime.h"
+#include "KujataEngine.h"
 
 #include <cstdint>
 #include <memory>

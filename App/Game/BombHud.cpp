@@ -1,7 +1,6 @@
 #include "BombHud.h"
 
 #include "BombObjective.h"
-#include "Renderer/SpriteRenderer.h"
 
 #include <initializer_list>
 

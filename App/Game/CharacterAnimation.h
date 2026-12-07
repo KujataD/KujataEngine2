@@ -1,12 +1,9 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "Health.h"
-#include "Interface/ITime.h"
 #include "PlayerController.h"
 #include "Recoil.h"
-#include "Renderer/Animator.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// キャラクターの動きを見て、止まる・歩く・走る・構える・撃つのアニメーションを選び、HPがなくなったら倒れる。

@@ -1,9 +1,5 @@
 #include "Enemy.h"
 
-#include "Core/Math/Noise.h"
-#include "Physics/ColliderComponent.h"
-#include "Physics/RigidbodyComponent.h"
-
 #include <algorithm>
 #include <cmath>
 

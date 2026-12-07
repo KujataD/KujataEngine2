@@ -1,7 +1,5 @@
 #include "AmmoHud.h"
 
-#include "Renderer/SpriteRenderer.h"
-#include "SceneGraph/GameObject.h"
 #include "Weapon.h"
 
 using namespace KujataEngine;

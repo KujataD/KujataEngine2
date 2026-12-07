@@ -1,11 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Core/Math/Vector4.h"
-#include "Interface/ICollisionListener.h"
-#include "Interface/ILineRenderer.h"
-#include "Interface/ITime.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 #include <memory>
 

@@ -1,9 +1,5 @@
 #include "EnemyMarker.h"
 
-#include "Core/Math/Matrix4x4.h"
-#include "Interface/IRenderQueue.h"
-#include "SceneGraph/GameObject.h"
-
 using namespace KujataEngine;
 
 EnemyMarker::EnemyMarker(const Enemy* enemy, const PlayerVision* vision, MeshHandle mesh, TextureHandle texture) {

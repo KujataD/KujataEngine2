@@ -1,13 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/IAssetLibrary.h"
-#include "Interface/IConsoleCommands.h"
-#include "Interface/IInputActions.h"
-#include "Interface/ILineRenderer.h"
-#include "Interface/IParticleRenderer.h"
-#include "Interface/ITime.h"
-#include "SceneGraph/Scene.h"
+#include "KujataEngine.h"
 
 #include <cstdint>
 

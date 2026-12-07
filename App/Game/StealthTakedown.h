@@ -1,9 +1,7 @@
 #pragma once
 
-#include "Interface/IInputActions.h"
-#include "Interface/ITime.h"
+#include "KujataEngine.h"
 #include "PlayerController.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// 気づかれていない敵の背後でボタンを押すと、弾を使わず音も立てずに倒す。倒す間は短く自機が動けない。

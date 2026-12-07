@@ -2,7 +2,6 @@
 
 #include "Health.h"
 #include "Rendering/VisionShadePass.h"
-#include "SceneGraph/GameObject.h"
 
 #include <algorithm>
 #include <cmath>

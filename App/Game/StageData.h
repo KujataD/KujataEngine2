@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 
 #include <filesystem>
 #include <string>

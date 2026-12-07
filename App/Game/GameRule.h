@@ -2,9 +2,7 @@
 
 #include "BombObjective.h"
 #include "Health.h"
-#include "Interface/IInputActions.h"
-#include "Interface/ISceneSwitcher.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 /// <summary>
 /// 爆弾を置いて脱出したら勝ち、自機が倒れるか脱出前に起爆したら負けを1回だけ知らせ、決着の後の入力でタイトルへ戻す。

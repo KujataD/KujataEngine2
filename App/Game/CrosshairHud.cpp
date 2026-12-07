@@ -1,8 +1,5 @@
 #include "CrosshairHud.h"
 
-#include "Core/Math/Matrix4x4.h"
-#include "SceneGraph/GameObject.h"
-
 #include <algorithm>
 #include <cmath>
 #include <numbers>

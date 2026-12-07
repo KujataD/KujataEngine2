@@ -1,8 +1,6 @@
 #include "GameRule.h"
 
 #include "SceneNames.h"
-#include "SceneGraph/GameObject.h"
-#include "SceneGraph/Scene.h"
 
 #include <cstdio>
 

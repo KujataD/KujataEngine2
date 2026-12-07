@@ -1,12 +1,9 @@
 #pragma once
 
-#include "Core/Math/Vector4.h"
+#include "KujataEngine.h"
 #include "Enemy.h"
 #include "Health.h"
-#include "Interface/AssetHandle.h"
-#include "Interface/IRenderable.h"
 #include "PlayerVision.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// 敵の頭の上に、床と平行な板で目の画像を出し、敵の状態を色で見せる。自機の視界に入っている敵の分だけ出す。

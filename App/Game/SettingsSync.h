@@ -1,6 +1,6 @@
 #pragma once
 
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 #include <functional>
 

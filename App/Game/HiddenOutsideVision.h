@@ -1,8 +1,7 @@
 #pragma once
 
-#include "Physics/ColliderComponent.h"
+#include "KujataEngine.h"
 #include "PlayerVision.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// 付いている物の当たり判定が、自機の視界にまったく入っていない間、見た目を描かないようにする。動きと当たり判定は止めない。

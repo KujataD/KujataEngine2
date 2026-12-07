@@ -1,12 +1,7 @@
 #pragma once
 
-#include "Core/Math/Matrix4x4.h"
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "GunModel.h"
-#include "Interface/AssetHandle.h"
-#include "Interface/IRenderable.h"
-#include "Renderer/Animator.h"
-#include "SceneGraph/Component.h"
 
 #include <numbers>
 

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Core/Math/Vector4.h"
+#include "KujataEngine.h"
 #include "GunModel.h"
 
 /// <summary>

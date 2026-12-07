@@ -1,16 +1,9 @@
 #pragma once
 
 #include "AimSpread.h"
-#include "Core/Math/Matrix4x4.h"
-#include "Core/Math/Vector2.h"
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "Health.h"
 #include "Recoil.h"
-#include "SceneGraph/Component.h"
-#include "Interface/IInputActions.h"
-#include "Interface/ITime.h"
-#include "Interface/IWindow.h"
-#include "Renderer/Camera.h"
 #include "NoiseBoard.h"
 #include "Weapon.h"
 

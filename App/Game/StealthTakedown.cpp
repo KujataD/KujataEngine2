@@ -3,8 +3,6 @@
 #include "Enemy.h"
 #include "GameLayers.h"
 #include "Health.h"
-#include "SceneGraph/GameObject.h"
-#include "SceneGraph/Scene.h"
 
 #include <cmath>
 #include <memory>

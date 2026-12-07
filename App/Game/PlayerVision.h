@@ -1,13 +1,7 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Core/Math/Vector4.h"
+#include "KujataEngine.h"
 #include "Health.h"
-#include "Interface/ILineRenderer.h"
-#include "Interface/IPhysicsQuery.h"
-#include "Interface/IRenderQueue.h"
-#include "Interface/IRenderable.h"
-#include "SceneGraph/Component.h"
 
 #include <cstdint>
 

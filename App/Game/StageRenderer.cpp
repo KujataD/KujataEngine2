@@ -1,7 +1,5 @@
 #include "StageRenderer.h"
 
-#include "Interface/IRenderQueue.h"
-
 using namespace KujataEngine;
 
 void StageRenderer::Add(const ModelHandles& model, const Matrix4x4& world) {

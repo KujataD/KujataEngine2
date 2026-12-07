@@ -1,7 +1,5 @@
 #include "CharacterAnimation.h"
 
-#include "SceneGraph/GameObject.h"
-
 using namespace KujataEngine;
 
 CharacterAnimation::CharacterAnimation(Animator* animator, const PlayerController* controller, const Recoil* recoil) {

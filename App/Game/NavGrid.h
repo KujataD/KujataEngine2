@@ -1,7 +1,7 @@
 #pragma once
 
 #include "BahamutAI/Navigation/Grid.h"
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "StageData.h"
 
 #include <vector>

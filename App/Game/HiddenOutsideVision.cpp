@@ -1,7 +1,5 @@
 #include "HiddenOutsideVision.h"
 
-#include "SceneGraph/GameObject.h"
-
 #include <algorithm>
 
 using namespace KujataEngine;

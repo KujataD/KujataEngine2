@@ -3,9 +3,8 @@
 #include "DebugSettings.h"
 #include "EnemySettings.h"
 #include "GameSettings.h"
-#include "Interface/ISceneSwitcher.h"
+#include "KujataEngine.h"
 #include "PlayerSettings.h"
-#include "SceneGraph/Component.h"
 
 #include <filesystem>
 #include <string>

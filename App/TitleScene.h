@@ -1,10 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/IAssetLibrary.h"
-#include "Interface/IInputActions.h"
-#include "Interface/IWindow.h"
-#include "SceneGraph/Scene.h"
+#include "KujataEngine.h"
 
 /// <summary>
 /// タイトルの物を置き、開始の入力でゲームのシーンへ進ませる。

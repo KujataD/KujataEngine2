@@ -1,7 +1,5 @@
 #include "BombObjective.h"
 
-#include "SceneGraph/GameObject.h"
-
 #include <algorithm>
 #include <cstdio>
 

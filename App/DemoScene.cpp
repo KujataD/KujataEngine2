@@ -1,12 +1,6 @@
 #include "DemoScene.h"
 
-#include "Interface/LineShapes.h"
-#include "ParticleRendering/ParticleRenderer.h"
 #include "ParticleRendering/ParticleShapes.h"
-#include "Renderer/Camera.h"
-#include "Renderer/DebugCamera.h"
-#include "Renderer/DirectionalLight.h"
-#include "Renderer/MeshRenderer.h"
 
 #include <algorithm>
 #include <cmath>

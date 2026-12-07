@@ -1,9 +1,6 @@
 #pragma once
 
-#include "Core/Math/Matrix4x4.h"
-#include "Interface/AssetHandle.h"
-#include "Interface/IRenderable.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 #include <vector>
 

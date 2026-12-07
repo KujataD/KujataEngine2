@@ -1,9 +1,6 @@
 #include "VisionShadePass.h"
 
-#include "Core/Assert.h"
-#include "Core/Math/Matrix4x4.h"
 #include "GraphicsKit/IRenderPasses.h"
-#include "Interface/IAssetLibrary.h"
 
 #include <algorithm>
 

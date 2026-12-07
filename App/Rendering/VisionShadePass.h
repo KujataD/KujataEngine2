@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/IModule.h"
-#include "Core/Math/Vector3.h"
+#include "KujataEngine.h"
 #include "GraphicsKit/FullscreenEffect.h"
 #include "GraphicsKit/IRenderPass.h"
 #include "Interface/IGpu.h"

@@ -1,9 +1,5 @@
 #include "HeldModelRenderer.h"
 
-#include "Core/Math/Matrix4x4.h"
-#include "Interface/IRenderQueue.h"
-#include "SceneGraph/GameObject.h"
-
 #include <algorithm>
 #include <cmath>
 

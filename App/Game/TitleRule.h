@@ -1,8 +1,6 @@
 #pragma once
 
-#include "Interface/IInputActions.h"
-#include "Interface/ISceneSwitcher.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 /// <summary>
 /// タイトルで開始の入力を待ち、押されたらゲームのシーンへ切り替える。

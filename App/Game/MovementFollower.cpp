@@ -1,8 +1,5 @@
 #include "MovementFollower.h"
 
-#include "Core/Math/Matrix4x4.h"
-#include "SceneGraph/GameObject.h"
-
 using namespace KujataEngine;
 
 MovementFollower::MovementFollower(const WorldTransform* target) {

@@ -1,7 +1,5 @@
 #include "Bullet.h"
 
-#include "Core/Math/Matrix4x4.h"
-#include "SceneGraph/GameObject.h"
 #include "Health.h"
 
 #include <algorithm>

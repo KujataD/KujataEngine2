@@ -1,11 +1,8 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "Interface/IInputActions.h"
-#include "Interface/ITime.h"
+#include "KujataEngine.h"
 #include "NoiseBoard.h"
 #include "PlayerController.h"
-#include "SceneGraph/Component.h"
 
 /// <summary>
 /// 爆弾の設置点でボタンを長押しして爆弾を置き、起爆までに脱出点へ戻るとクリアになる目標。

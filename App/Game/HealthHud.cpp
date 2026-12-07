@@ -1,7 +1,6 @@
 #include "HealthHud.h"
 
 #include "Health.h"
-#include "Renderer/SpriteRenderer.h"
 
 #include <initializer_list>
 

@@ -1,8 +1,5 @@
 #include "AimCamera.h"
 
-#include "Core/Math/Interpolation.h"
-#include "SceneGraph/GameObject.h"
-
 #include <cmath>
 
 using namespace KujataEngine;

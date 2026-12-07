@@ -1,7 +1,6 @@
 #pragma once
 
-#include "Core/Math/Vector3.h"
-#include "SceneGraph/Component.h"
+#include "KujataEngine.h"
 
 #include <vector>
 
