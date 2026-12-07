@@ -33,6 +33,7 @@ public:
 	/// <summary>
 	/// originからdirectionへmaxDistanceまで線を伸ばし、最初に当たった所をhitに入れてtrueを返す。
 	/// directionは長さ1のベクトル。layerMaskに入っているLayerの、トリガーでない当たり判定だけを調べる。
+	/// 当たり判定の位置はフレームの更新と物理の後にまとめて読むので、同じフレームの更新の中で動かした分はまだ反映されない。
 	/// </summary>
 	virtual bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance, uint32_t layerMask, RaycastHit* hit) = 0;
 };
