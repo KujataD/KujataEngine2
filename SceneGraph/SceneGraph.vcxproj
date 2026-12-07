@@ -56,6 +56,7 @@
     <ClInclude Include="include\SceneGraph\Component.h" />
     <ClInclude Include="include\SceneGraph\GameObject.h" />
     <ClInclude Include="include\SceneGraph\Scene.h" />
+    <ClInclude Include="include\SceneGraph\SceneGraph.h" />
     <ClInclude Include="include\SceneGraph\WorldTransform.h" />
   </ItemGroup>
   <ItemGroup>

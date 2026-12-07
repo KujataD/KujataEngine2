@@ -15,6 +15,7 @@
     <ClInclude Include="OpaquePass.h" />
     <ClInclude Include="Renderer.h" />
     <ClInclude Include="RenderPassList.h" />
+    <ClInclude Include="RendererComponents.h" />
     <ClInclude Include="RenderQueue.h" />
     <ClInclude Include="RenderSystem.h" />
     <ClInclude Include="SkeletonPose.h" />

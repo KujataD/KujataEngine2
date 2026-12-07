@@ -55,6 +55,10 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\Core\include;$(ProjectDir)..\Interface\include;$(ProjectDir)..\SceneGraph\include;$(ProjectDir)..\Modules;$(ProjectDir)..\externals\BahamutAI\BahamutAICore\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <!-- 描画の部品が読み込むWindows.hのminとmaxのマクロが、std::minとstd::maxを壊さないようにする。 -->
       <PreprocessorDefinitions>NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- エンジンのまとめヘッダーを一度だけコンパイルし、全部のソースの先頭で自動で読む。 -->
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <ForcedIncludeFiles>pch.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -116,9 +120,17 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <!-- BahamutAIは敵の道順に使うA*だけをビルドする。中のcppは同じフォルダの名前でヘッダーを読むので、そのフォルダを足す。 -->
     <ClCompile Include="..\externals\BahamutAI\BahamutAICore\src\BahamutAI\Navigation\Pathfinding\AStar.cpp">
       <AdditionalIncludeDirectories>$(ProjectDir)..\externals\BahamutAI\BahamutAICore\include\BahamutAI\Navigation\Pathfinding;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- 外のライブラリのソースには、エンジンのヘッダーを読ませない。 -->
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles></ForcedIncludeFiles>
     </ClCompile>
     <ClCompile Include="..\externals\BahamutAI\BahamutAICore\src\BahamutAI\Navigation\NavigationUtil.cpp">
       <AdditionalIncludeDirectories>$(ProjectDir)..\externals\BahamutAI\BahamutAICore\include\BahamutAI\Navigation;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles></ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="Rendering\VisionShadePass.cpp" />
@@ -158,6 +170,8 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\TitleRule.h" />
     <ClInclude Include="Game\Weapon.h" />
     <ClInclude Include="Application.h" />
+    <ClInclude Include="KujataEngine.h" />
+    <ClInclude Include="pch.h" />
     <ClInclude Include="Game\NavGrid.h" />
     <ClInclude Include="Game\DebugSettings.h" />
     <ClInclude Include="Game\GameSettings.h" />

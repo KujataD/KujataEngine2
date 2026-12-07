@@ -7,6 +7,7 @@
   <ItemGroup>
     <ClInclude Include="ColliderComponent.h" />
     <ClInclude Include="Physics.h" />
+    <ClInclude Include="PhysicsComponents.h" />
     <ClInclude Include="RigidbodyComponent.h" />
     <ClInclude Include="SceneCollisionSystem.h" />
     <ClInclude Include="ScenePhysics.h" />
