@@ -1,11 +1,10 @@
 #include "GameScene.h"
 
 #include "Game/AimCamera.h"
+#include "Game/AimSpread.h"
+#include "Game/AmmoHud.h"
 #include "Game/BombHud.h"
 #include "Game/BombObjective.h"
-#include "Game/StealthTakedown.h"
-#include "Game/AmmoHud.h"
-#include "Game/AimSpread.h"
 #include "Game/CharacterAnimation.h"
 #include "Game/CrosshairHud.h"
 #include "Game/Enemy.h"
@@ -16,12 +15,14 @@
 #include "Game/HealthHud.h"
 #include "Game/HeldModelRenderer.h"
 #include "Game/HiddenOutsideVision.h"
+#include "Game/Listening.h"
 #include "Game/PlayerController.h"
 #include "Game/PlayerVision.h"
 #include "Game/Recoil.h"
 #include "Game/SettingsFile.h"
 #include "Game/SettingsSync.h"
 #include "Game/StageRenderer.h"
+#include "Game/StealthTakedown.h"
 #include "Game/TiledBoxMesh.h"
 #include "Game/TuningPanel.h"
 #include "Game/Weapon.h"
@@ -67,10 +68,10 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	// 敵の頭の上に出す、床と平行な1x1の板で、真上から見て上が奥になる。
 	MeshData markerData;
 	markerData.vertices = {
-		{{-0.5f, 0.0f, 0.5f}, {0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
-		{{0.5f, 0.0f, 0.5f}, {1.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
-		{{0.5f, 0.0f, -0.5f}, {1.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
-		{{-0.5f, 0.0f, -0.5f}, {0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+	    {{-0.5f, 0.0f, 0.5f},  {0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+	    {{0.5f, 0.0f, 0.5f},   {1.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+	    {{0.5f, 0.0f, -0.5f},  {1.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+	    {{-0.5f, 0.0f, -0.5f}, {0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
 	};
 	markerData.indices = {0, 1, 2, 0, 2, 3};
 	markerMesh_ = assets->AddMesh(markerData);
@@ -87,6 +88,7 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	GameRule::RegisterActions(inputActions);
 	BombObjective::RegisterActions(inputActions);
 	StealthTakedown::RegisterActions(inputActions);
+	//Listening::RegisterActions(inputActions);
 }
 
 void GameScene::Build(Scene* scene) {
@@ -333,6 +335,9 @@ GameObject* GameScene::CreatePlayer() {
 	// 向きが決まった後で視界を出すように、PlayerControllerの後に付ける。
 	PlayerVision* vision = player->AddComponent<PlayerVision>(GameLayer::ToMask(GameLayer::kWall));
 
+	// 自機の位置が決まった後で聞くように、PlayerControllerの後に付ける。
+	player->AddComponent<Listening>(controller);
+
 	SettingsSync* cameraSync = camera->AddComponent<SettingsSync>();
 	AimCamera* aimCamera = camera->AddComponent<AimCamera>(controller, recoil);
 	cameraSync->apply = [this, aimCamera]() {
@@ -422,7 +427,7 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 
 	Enemy* behavior = enemy->AddComponent<Enemy>(weapon, target, &navGrid_, noiseBoard_, stageEnemy.patrolPoints, noiseSeed);
 	behavior->sightLayerMask = GameLayer::ToMask(GameLayer::kWall);
-	EnemyMarker* marker = enemy->AddComponent<EnemyMarker>(behavior, target->GetComponent<PlayerVision>(), markerMesh_, markerTexture_);
+	EnemyMarker* marker = enemy->AddComponent<EnemyMarker>(behavior, target->GetComponent<PlayerVision>(), target->GetComponent<Listening>(), markerMesh_, markerTexture_);
 	enemy->AddComponent<CharacterAnimation>(animator, nullptr, nullptr);
 	enemy->AddComponent<Health>(enemySettings.hp);
 	enemy->AddComponent<HiddenOutsideVision>(target->GetComponent<PlayerVision>(), collider, enemy->GetComponent<SkinnedMeshRenderer>());

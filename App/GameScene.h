@@ -61,7 +61,7 @@ private:
 	static constexpr const char* kFloorTexturePath = "Kenney/prototype-textures/PNG/Dark/texture_01.png";
 
 	// 自機のモデル。
-	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/FBX format/character-male-a.fbx";
+	static constexpr const char* kPlayerModelPath = "Kenney/mini-characters/Models/FBX format/character-male-d.fbx";
 
 	// 残りの弾の表示に並べる、弾1発の画像。
 	static constexpr const char* kAmmoTexturePath = "Textures/handgun_ammo.png";
@@ -76,7 +76,7 @@ private:
 	static constexpr int kEnemyModelCount = 3;
 	static constexpr const char* kEnemyModelPaths[kEnemyModelCount] = {
 	    "Kenney/mini-characters/Models/FBX format/character-male-b.fbx",
-	    "Kenney/mini-characters/Models/FBX format/character-male-d.fbx",
+	    "Kenney/mini-characters/Models/FBX format/character-male-g.fbx",
 	    "Kenney/mini-characters/Models/FBX format/character-female-c.fbx",
 	};
 

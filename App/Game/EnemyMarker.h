@@ -1,8 +1,9 @@
 #pragma once
 
-#include "KujataEngine.h"
 #include "Enemy.h"
 #include "Health.h"
+#include "KujataEngine.h"
+#include "Listening.h"
 #include "PlayerVision.h"
 
 /// <summary>
@@ -13,7 +14,7 @@ public:
 	/// <summary>
 	/// meshは床と平行な1x1の板で、textureは目の画像。
 	/// </summary>
-	EnemyMarker(const Enemy* enemy, const PlayerVision* vision, KujataEngine::MeshHandle mesh, KujataEngine::TextureHandle texture);
+	EnemyMarker(const Enemy* enemy, const PlayerVision* vision, const Listening* listening, KujataEngine::MeshHandle mesh, KujataEngine::TextureHandle texture);
 
 	void Start() override;
 	void SubmitRender(KujataEngine::IRenderQueue* renderQueue) override;
@@ -26,6 +27,7 @@ public:
 	KujataEngine::Vector4 patrolColor = {0.75f, 0.75f, 0.75f, 1.0f};
 	KujataEngine::Vector4 alertColor = {1.0f, 0.85f, 0.1f, 1.0f};
 	KujataEngine::Vector4 attackColor = {1.0f, 0.15f, 0.1f, 1.0f};
+	KujataEngine::Vector4 heardColor = {0.4f, 0.7f, 1.0f, 1.0f};
 
 private:
 	// 視界に入っているかを調べるときの、敵の体の半径。
@@ -36,4 +38,5 @@ private:
 	KujataEngine::MeshHandle mesh_;
 	KujataEngine::TextureHandle texture_;
 	const Health* health_ = nullptr;
+	const Listening* listening_;
 };

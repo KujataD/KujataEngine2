@@ -2,31 +2,33 @@
 
 using namespace KujataEngine;
 
-EnemyMarker::EnemyMarker(const Enemy* enemy, const PlayerVision* vision, MeshHandle mesh, TextureHandle texture) {
+
+EnemyMarker::EnemyMarker(const Enemy* enemy, const PlayerVision* vision, const Listening* listening, MeshHandle mesh, TextureHandle texture) {
 	enemy_ = enemy;
 	vision_ = vision;
+	listening_ = listening;
 	mesh_ = mesh;
 	texture_ = texture;
 }
 
-void EnemyMarker::Start() {
-	health_ = GetOwner()->GetComponent<Health>();
-}
+void EnemyMarker::Start() { health_ = GetOwner()->GetComponent<Health>(); }
 
 void EnemyMarker::SubmitRender(IRenderQueue* renderQueue) {
-	if (health_ != nullptr && !health_->IsAlive()) {
-		return;
-	}
 	const Vector3 position = GetOwner()->GetTransform().translation_;
-	if (!vision_->IsVisible(position, kBodyRadius)) {
+	const bool isVisible = vision_->IsVisible(position, kBodyRadius);
+	if (!isVisible && !listening_->IsHeard(position)) {
 		return;
 	}
 
-	Vector4 color = patrolColor;
-	if (enemy_->GetState() == EnemyState::Alert) {
-		color = alertColor;
-	} else if (enemy_->GetState() == EnemyState::Attack) {
-		color = attackColor;
+	// 見えていない敵の状態は分からないので、聞こえただけなら状態の色を出さない。
+	Vector4 color = heardColor;
+	if (isVisible) {
+		color = patrolColor;
+		if (enemy_->GetState() == EnemyState::Alert) {
+			color = alertColor;
+		} else if (enemy_->GetState() == EnemyState::Attack) {
+			color = attackColor;
+		}
 	}
 	const Matrix4x4 world = MakeAffineMatrix({size, size, size}, {}, position + Vector3{0.0f, height, 0.0f});
 	renderQueue->Submit(mesh_, texture_, world, color, true);

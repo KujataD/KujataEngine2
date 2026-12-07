@@ -1,0 +1,152 @@
+{
+	"enemy": {
+		"aiUpdateRadius": 25.0,
+		"alertMarkerColor": [
+			1.0,
+			0.8500000238418579,
+			0.10000000149011612,
+			1.0
+		],
+		"alertSeconds": 8.0,
+		"alertSpeed": 1.5,
+		"attackMarkerColor": [
+			1.0,
+			0.15000000596046448,
+			0.10000000149011612,
+			1.0
+		],
+		"bulletDamage": 2,
+		"bulletSpeed": 40.0,
+		"bulletTint": [
+			0.6000000238418579,
+			0.30000001192092896,
+			1.0,
+			1.0
+		],
+		"chaseSpeed": 1.5,
+		"colliderCenter": [
+			0.0,
+			0.33000001311302185,
+			0.029999999329447746
+		],
+		"colliderSize": [
+			0.4000000059604645,
+			0.6600000262260437,
+			0.4000000059604645
+		],
+		"corpseSeconds": 1.5,
+		"detectDistance": 6.0,
+		"detectHalfAngle": 0.8999999761581421,
+		"fireInterval": 1.0,
+		"gun": {
+			"gripPoint": [
+				0.0,
+				-0.10999999940395355,
+				0.09000000357627869
+			],
+			"muzzlePoint": [
+				0.0,
+				0.013000000268220901,
+				-0.25999999046325684
+			],
+			"scale": 0.6000000238418579
+		},
+		"gunshotNoiseRadius": 5.0,
+		"hp": 10,
+		"keepDistance": 3.0,
+		"lookAroundSpeed": 2.0,
+		"loseSightSeconds": 8.0,
+		"markerHeight": 2.4000000953674316,
+		"markerSize": 0.800000011920929,
+		"patrolMarkerColor": [
+			0.75,
+			0.75,
+			0.75,
+			1.0
+		],
+		"patrolSpeed": 1.0,
+		"patrolWaitSeconds": 1.0,
+		"repathSeconds": 0.5,
+		"resumeMargin": 1.0,
+		"wanderFrequency": 0.5,
+		"wanderSpeed": 1.0
+	},
+	"game": {
+		"aimLookAhead": 1.5,
+		"cameraHeight": 15.0,
+		"characterModelScale": 1.5,
+		"hipLookAhead": 1.5,
+		"objective": {
+			"exitRadius": 1.0,
+			"fuseSeconds": 45.0,
+			"interactRadius": 1.0,
+			"plantNoiseRadius": 2.0,
+			"plantSeconds": 3.0,
+			"takedownBackHalfAngle": 2.094395160675049,
+			"takedownRange": 1.5,
+			"takedownSeconds": 0.5
+		}
+	},
+	"player": {
+		"aimingSpeedScale": 0.5,
+		"bulletDamage": 5,
+		"bulletSpeed": 40.0,
+		"colliderCenter": [
+			0.0,
+			0.33000001311302185,
+			0.029999999329447746
+		],
+		"colliderSize": [
+			0.4000000059604645,
+			0.6600000262260437,
+			0.4000000059604645
+		],
+		"fireInterval": 0.25,
+		"gun": {
+			"gripPoint": [
+				0.0,
+				-0.10999999940395355,
+				0.09000000357627869
+			],
+			"muzzlePoint": [
+				0.0,
+				0.013000000268220901,
+				-0.25999999046325684
+			],
+			"scale": 0.6000000238418579
+		},
+		"hp": 10,
+		"magazineSize": 8,
+		"moveSpeed": 3.0,
+		"noise": {
+			"aimingRadius": 0.0,
+			"footstepInterval": 0.4000000059604645,
+			"gunshotRadius": 5.0,
+			"sprintRadius": 5.0,
+			"walkRadius": 0.0
+		},
+		"recoil": {
+			"aimingKickScale": 0.5,
+			"cameraKickDistance": 0.11999999731779099,
+			"kickForwardDistance": 0.5,
+			"kickForwardJitter": 0.07999999821186066,
+			"kickSideJitter": 0.5,
+			"recoverDistancePerSecond": 5.0
+		},
+		"reloadSeconds": 1.600000023841858,
+		"spread": {
+			"aimingRadius": 0.25,
+			"bloomPerShot": 0.23999999463558197,
+			"bloomRecoverPerSecond": 2.5,
+			"hipRadius": 0.6000000238418579,
+			"maxBloom": 3.0
+		},
+		"sprintSpeedScale": 1.7000000476837158,
+		"vision": {
+			"halfAngle": 0.8999999761581421,
+			"nearRadius": 2.5,
+			"range": 14.0,
+			"wallRevealDepth": 0.5
+		}
+	}
+}

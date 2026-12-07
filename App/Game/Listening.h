@@ -1,12 +1,18 @@
 #pragma once
-#include <SceneGraph/Component.h>
-#include <Interface/IInputActions.h>
+
+#include "KujataEngine.h"
 #include "PlayerController.h"
 
+/// <summary>
+/// ボタンを押している間、自機の近くにいる敵の位置を壁越しに知る。
+/// </summary>
 class Listening : public KujataEngine::Component {
 public:
 	explicit Listening(PlayerController* controller);
 
+	/// <summary>
+	/// 聞くのに使うアクションを登録する。
+	/// </summary>
 	static void RegisterActions(KujataEngine::IInputActions* inputActions);
 
 	void Start() override;
@@ -23,5 +29,9 @@ public:
 private:
 	static constexpr const char* kListenAction = "Listen";
 
-	// ……入力の窓口、PlayerController、聞いているかのフラグ
+	KujataEngine::IInputActions* inputActions_ = nullptr;
+	PlayerController* controller_;
+
+	// このフレームで聞いているかどうか。
+	bool isListening_ = false;
 };

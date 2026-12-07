@@ -30,7 +30,7 @@ void PlayerController::RegisterActions(IInputActions* inputActions) {
 	//inputActions->BindPadButton(kAimAction, PadButton::LeftTrigger);
 
 	inputActions->AddButton(kReloadAction);
-	inputActions->BindKey(kReloadAction, Key::R);
+	//inputActions->BindKey(kReloadAction, Key::R);
 	//inputActions->BindPadButton(kReloadAction, PadButton::X);
 
 	inputActions->AddButton(kSprintAction);
