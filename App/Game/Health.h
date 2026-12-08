@@ -24,6 +24,11 @@ public:
 	/// </summary>
 	int GetMaxHP() const { return maxHp_; }
 
+	/// <summary>
+	/// HPを最大まで戻す。
+	/// </summary>
+	void Revive() { hp_ = maxHp_; }
+
 	// trueの間はHPが減らず、作っている間の確かめに使う。
 	bool isInvincible = false;
 

@@ -2,6 +2,7 @@
 
 #include "Interface/AssetData.h"
 #include "Interface/AssetHandle.h"
+#include "Interface/FontData.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -46,6 +47,16 @@ public:
 	/// データのフォルダからの相対パスで音を読み、読めなければ何も鳴らない音を返す。
 	/// </summary>
 	virtual SoundHandle LoadSound(const std::string& utf8Path) = 0;
+
+	/// <summary>
+	/// データのフォルダからの相対パスで文字の表のJSONを読み、その横の画像も読む。読めなければ文字のない物を返す。
+	/// </summary>
+	virtual FontHandle LoadFont(const std::string& utf8Path) = 0;
+
+	/// <summary>
+	/// 文字の画像と表を返し、範囲外のハンドルなら0番を返す。返した参照は終了まで使える。
+	/// </summary>
+	virtual const FontData& GetFontData(FontHandle handle) = 0;
 
 	/// <summary>
 	/// 立方体のメッシュを返す。

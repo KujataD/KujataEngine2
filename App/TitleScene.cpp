@@ -9,6 +9,7 @@ void TitleScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWind
 
 	// GPUへの転送は起動のときの1回だけなので、Buildではなくここで読む。
 	playerModel_ = assets->LoadModel("Models/tori/tori.obj");
+	font_ = &assets->GetFontData(assets->LoadFont("Fonts/YuseiMagic.json"));
 	TitleRule::RegisterActions(inputActions);
 }
 
@@ -27,6 +28,14 @@ void TitleScene::Build(Scene* scene) {
 	GameObject* camera = scene->CreateGameObject();
 	camera->GetTransform().translation_ = cameraPosition;
 	camera->AddComponent<Camera>();
+
+	GameObject* guide = scene->CreateGameObject();
+	TextRenderer* guideText = guide->AddComponent<TextRenderer>(*font_);
+	guideText->text = "EnterかSpaceで開始\nTでチュートリアル";
+	guideText->anchor = {0.5f, 1.0f};
+	guideText->pivot = {0.5f, 1.0f};
+	guideText->position = {0.0f, -60.0f};
+	guideText->fontSize = 40.0f;
 
 	GameObject* titleRule = scene->CreateGameObject();
 	titleRule->AddComponent<TitleRule>();

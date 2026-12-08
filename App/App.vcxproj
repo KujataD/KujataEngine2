@@ -97,6 +97,8 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClCompile Include="Game\CharacterAnimation.cpp" />
     <ClCompile Include="Game\HiddenOutsideVision.cpp" />
     <ClCompile Include="Game\Listening.cpp" />
+    <ClCompile Include="Game\Target.cpp" />
+    <ClCompile Include="Game\TutorialRule.cpp" />
     <ClCompile Include="Game\PlayerVision.cpp" />
     <ClCompile Include="Game\Recoil.cpp" />
     <ClCompile Include="Game\TiledBoxMesh.cpp" />
@@ -151,6 +153,8 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ClInclude Include="Game\CharacterAnimation.h" />
     <ClInclude Include="Game\HiddenOutsideVision.h" />
     <ClInclude Include="Game\Listening.h" />
+    <ClInclude Include="Game\Target.h" />
+    <ClInclude Include="Game\TutorialRule.h" />
     <ClInclude Include="Game\PlayerVision.h" />
     <ClInclude Include="Game\PlayerSettings.h" />
     <ClInclude Include="Game\Recoil.h" />

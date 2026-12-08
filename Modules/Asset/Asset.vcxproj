@@ -10,6 +10,7 @@
     <ClInclude Include="AssetPath.h" />
     <ClInclude Include="AssimpMeshLoader.h" />
     <ClInclude Include="CubeMesh.h" />
+    <ClInclude Include="FontLoader.h" />
     <ClInclude Include="IMeshFileLoader.h" />
     <ClInclude Include="ISoundFileLoader.h" />
     <ClInclude Include="ITextureFileLoader.h" />
@@ -24,6 +25,7 @@
     <ClCompile Include="AssetPath.cpp" />
     <ClCompile Include="AssimpMeshLoader.cpp" />
     <ClCompile Include="CubeMesh.cpp" />
+    <ClCompile Include="FontLoader.cpp" />
     <ClCompile Include="MediaFoundationSoundLoader.cpp" />
     <ClCompile Include="ObjMeshLoader.cpp" />
     <ClCompile Include="WavSoundLoader.cpp" />

@@ -13,6 +13,7 @@ constexpr uint32_t kPlayerBullet = 2;
 constexpr uint32_t kEnemy = 3;
 constexpr uint32_t kEnemyBullet = 4;
 constexpr uint32_t kWall = 5;
+constexpr uint32_t kTarget = 6;
 
 /// <summary>
 /// Layerの番号をビットマスクにする。

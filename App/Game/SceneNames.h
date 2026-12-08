@@ -7,5 +7,6 @@ namespace SceneName {
 
 constexpr const char* kTitle = "Title";
 constexpr const char* kGame = "Game";
+constexpr const char* kTutorial = "Tutorial";
 
 } // namespace SceneName

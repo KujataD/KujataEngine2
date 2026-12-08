@@ -9,3 +9,4 @@
 #include "Renderer/MeshRenderer.h"
 #include "Renderer/SkinnedMeshRenderer.h"
 #include "Renderer/SpriteRenderer.h"
+#include "Renderer/TextRenderer.h"

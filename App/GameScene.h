@@ -16,6 +16,7 @@ class Health;
 class PlayerController;
 class Recoil;
 class StageRenderer;
+class Target;
 class Weapon;
 
 namespace KujataEngine {
@@ -38,6 +39,11 @@ public:
 	/// 空のSceneにゲームの物を最初の状態で置く。
 	/// </summary>
 	void Build(KujataEngine::Scene* scene);
+
+	/// <summary>
+	/// 空のSceneに、的を撃って操作を覚える射撃訓練場を置く。
+	/// </summary>
+	void BuildTutorial(KujataEngine::Scene* scene);
 
 	// 床の厚みと、床の画像1枚が並ぶ一辺の長さ。
 	float floorThickness = 0.2f;
@@ -87,6 +93,16 @@ private:
 	static constexpr int kStageCount = 3;
 	static constexpr const char* kStagePathHead = "Stages/stage";
 	static constexpr const char* kStagePathTail = ".csv";
+
+	// 射撃訓練場のマップのCSVの、データのフォルダからの場所。
+	static constexpr const char* kTutorialStagePath = "Stages/tutorial.csv";
+
+	// 的のモデルと、モデルに掛ける大きさ。
+	static constexpr const char* kTargetModelPath = "Kenney/prototype-kit/Models/FBX format/target-a-round.fbx";
+	static constexpr float kTargetScale = 1.5f;
+
+	// 案内の文に使う文字。
+	static constexpr const char* kFontPath = "Fonts/YuseiMagic.json";
 
 	// 壁と木箱と目印のモデル。
 	static constexpr const char* kWallModelPath = "Kenney/prototype-kit/Models/FBX format/wall.fbx";
@@ -166,6 +182,11 @@ private:
 	void CreateEnemy(const KujataEngine::ModelHandles& model, const StageEnemy& stageEnemy, KujataEngine::GameObject* target, float noiseSeed);
 
 	/// <summary>
+	/// 自機の弾が当たると倒れ、しばらくすると起き上がる的を置く。
+	/// </summary>
+	Target* CreateTarget(const KujataEngine::Vector3& position);
+
+	/// <summary>
 	/// 画面に貼る画像を1枚だけ持つ物を置く。位置と大きさは持ち主のコンポーネントが毎フレーム決める。
 	/// </summary>
 	KujataEngine::SpriteRenderer* CreateHudSprite(KujataEngine::TextureHandle texture, int sortingOrder);
@@ -216,6 +237,8 @@ private:
 	KujataEngine::ModelHandles exitFlagModel_;
 	KujataEngine::ModelHandles playerGunModel_;
 	KujataEngine::ModelHandles enemyGunModel_;
+	KujataEngine::ModelHandles targetModel_;
+	const KujataEngine::FontData* font_ = nullptr;
 	KujataEngine::TextureHandle floorTexture_;
 	KujataEngine::TextureHandle ammoTexture_;
 	KujataEngine::MeshHandle floorMesh_;

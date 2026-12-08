@@ -42,6 +42,9 @@ struct StageData {
 	KujataEngine::Vector3 exitPoint = {};
 	std::vector<StageEnemy> enemies;
 
+	// 撃つ練習の的を置く位置。
+	std::vector<KujataEngine::Vector3> targets;
+
 	/// <summary>
 	/// 列と行のマスを返し、ステージの外は床にする。
 	/// </summary>
@@ -54,8 +57,9 @@ struct StageData {
 };
 
 /// <summary>
-/// ステージのCSVを読む。空欄は床、#は壁、Cは木箱、Pは自機の開始位置、Bは爆弾の設置位置、Eは脱出口で、
+/// ステージのCSVを読む。空欄は床、#は壁、Cは木箱、Pは自機の開始位置、Bは爆弾の設置位置、Eは脱出口、Tは的で、
 /// a1、a2のような小文字と番号は、その文字の敵が番号の順に回る点。
+/// Tのない本番のステージはP、B、Eを1つずつ、Tのある練習のステージはPを1つだけ置き、BとEは置かない。
 /// 間違いがあるとstageは変えず、errorMessageに場所と理由を入れてfalseを返す。
 /// </summary>
 bool LoadStage(const std::filesystem::path& filePath, StageData* stage, std::string* errorMessage);

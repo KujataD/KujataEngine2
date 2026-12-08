@@ -23,8 +23,10 @@
 #include "Game/SettingsSync.h"
 #include "Game/StageRenderer.h"
 #include "Game/StealthTakedown.h"
+#include "Game/Target.h"
 #include "Game/TiledBoxMesh.h"
 #include "Game/TuningPanel.h"
+#include "Game/TutorialRule.h"
 #include "Game/Weapon.h"
 
 #include <algorithm>
@@ -61,6 +63,8 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	exitFlagModel_ = assets->LoadModel(kExitFlagModelPath);
 	playerGunModel_ = assets->LoadModel(playerSettings.gun.path);
 	enemyGunModel_ = assets->LoadModel(enemySettings.gun.path);
+	targetModel_ = assets->LoadModel(kTargetModelPath);
+	font_ = &assets->GetFontData(assets->LoadFont(kFontPath));
 	floorTexture_ = assets->LoadTexture(kFloorTexturePath);
 	ammoTexture_ = assets->LoadTexture(kAmmoTexturePath);
 	markerTexture_ = assets->LoadTexture(kMarkerTexturePath);
@@ -88,6 +92,7 @@ void GameScene::Setup(IAssetLibrary* assets, IInputActions* inputActions, IWindo
 	GameRule::RegisterActions(inputActions);
 	BombObjective::RegisterActions(inputActions);
 	StealthTakedown::RegisterActions(inputActions);
+	TutorialRule::RegisterActions(inputActions);
 	//Listening::RegisterActions(inputActions);
 }
 
@@ -140,6 +145,40 @@ void GameScene::Build(Scene* scene) {
 	gameRule->AddComponent<GameRule>(player->GetComponent<Health>(), objective);
 }
 
+void GameScene::BuildTutorial(Scene* scene) {
+	scene_ = scene;
+	window_->SetCursorVisible(false);
+
+	// 自機の足音と銃声を受け取る先がいるので、敵がいなくても置く。
+	noiseBoard_ = scene_->CreateGameObject()->AddComponent<NoiseBoard>();
+
+	CreateLight();
+	CreateFloor();
+
+	std::string error;
+	if (!LoadStage(assets_->GetDataDirectory() / kTutorialStagePath, &stage_, &error)) {
+		printf("射撃訓練場のステージを読めません: %s\n", error.c_str());
+	}
+	CreateStage();
+
+	GameObject* player = CreatePlayer();
+
+	std::vector<Target*> targets;
+	for (const Vector3& position : stage_.targets) {
+		targets.push_back(CreateTarget(position));
+	}
+
+	// 案内の文は、照準や弾の表示より手前に、画面の上の真ん中に出す。
+	TextRenderer* guide = scene_->CreateGameObject()->AddComponent<TextRenderer>(*font_);
+	guide->anchor = {0.5f, 0.0f};
+	guide->pivot = {0.5f, 0.0f};
+	guide->position = {0.0f, 32.0f};
+	guide->fontSize = 40.0f;
+	guide->sortingOrder = 3;
+
+	scene_->CreateGameObject()->AddComponent<TutorialRule>(player->GetComponent<PlayerController>(), player->GetComponent<Weapon>(), targets, guide);
+}
+
 void GameScene::CreateTuningPanel() {
 	GameObject* panel = scene_->CreateGameObject();
 	panel->AddComponent<TuningPanel>(&playerSettings, &enemySettings, &gameSettings, &debugSettings, settingsFilePath_, &stageError_);
@@ -187,6 +226,10 @@ void GameScene::CreateStage() {
 	}
 	CreateWallColliders();
 
+	// 的のある練習のステージには、爆弾の設置位置と脱出口がない。
+	if (!stage_.targets.empty()) {
+		return;
+	}
 	const Vector3 lift = {0.0f, kMarkHeight, 0.0f};
 	renderer->Add(bombMarkModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, stage_.bombPoint + lift));
 	renderer->Add(exitMarkModel_, MakeAffineMatrix({1.0f, 1.0f, 1.0f}, {}, stage_.exitPoint + lift));
@@ -312,7 +355,7 @@ GameObject* GameScene::CreatePlayer() {
 	weapon->reloadMidSound = reloadMidSound_;
 	weapon->reloadEndSound = reloadEndSound_;
 	weapon->bulletLayer = GameLayer::kPlayerBullet;
-	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall);
+	weapon->targetLayerMask = GameLayer::ToMask(GameLayer::kEnemy) | GameLayer::ToMask(GameLayer::kWall) | GameLayer::ToMask(GameLayer::kTarget);
 	weapon->noiseBoard = noiseBoard_;
 
 	AimSpread* spread = player->AddComponent<AimSpread>();
@@ -474,6 +517,22 @@ void GameScene::CreateEnemy(const ModelHandles& model, const StageEnemy& stageEn
 		marker->attackColor = enemySettings.attackMarkerColor;
 	};
 	sync->apply();
+}
+
+Target* GameScene::CreateTarget(const Vector3& position) {
+	GameObject* target = scene_->CreateGameObject();
+	target->SetLayer(GameLayer::kTarget);
+	target->GetTransform().translation_ = position;
+	target->GetTransform().scale_ = {kTargetScale, kTargetScale, kTargetScale};
+	target->AddComponent<MeshRenderer>(targetModel_.mesh, targetModel_.texture);
+
+	// 的は面を上に向けて寝かせるので、モデルのZの向きが上になる。弾の高さに届くように、Zの向きに長くする。
+	BoxColliderComponent* collider = target->AddComponent<BoxColliderComponent>();
+	collider->SetSize({0.6f, 0.6f, 3.0f});
+	collider->SetCollisionMask(GameLayer::ToMask(GameLayer::kPlayerBullet));
+
+	target->AddComponent<Health>(1);
+	return target->AddComponent<Target>();
 }
 
 SpriteRenderer* GameScene::CreateHudSprite(TextureHandle texture, int sortingOrder) {

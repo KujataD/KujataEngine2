@@ -113,6 +113,8 @@ bool LoadStage(const std::filesystem::path& filePath, StageData* stage, std::str
 			} else if (cell == "E") {
 				loaded.exitPoint = center;
 				exitCount++;
+			} else if (cell == "T") {
+				loaded.targets.push_back(center);
 			} else if (ParsePatrolPoint(cell, &enemy, &order)) {
 				if (!patrols[enemy].emplace(order, center).second) {
 					*errorMessage = CellName(column, row) + ": " + cell + " が2か所にあります。";
@@ -124,8 +126,12 @@ bool LoadStage(const std::filesystem::path& filePath, StageData* stage, std::str
 			}
 		}
 	}
-	if (playerCount != 1 || bombCount != 1 || exitCount != 1) {
+	if (loaded.targets.empty() && (playerCount != 1 || bombCount != 1 || exitCount != 1)) {
 		*errorMessage = "P、B、Eは1つずつ置きます。";
+		return false;
+	}
+	if (!loaded.targets.empty() && (playerCount != 1 || bombCount != 0 || exitCount != 0)) {
+		*errorMessage = "的のあるステージは、Pを1つだけ置き、BとEは置きません。";
 		return false;
 	}
 

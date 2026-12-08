@@ -35,6 +35,7 @@
   <ItemGroup>
     <ClInclude Include="include\Interface\AssetData.h" />
     <ClInclude Include="include\Interface\AssetHandle.h" />
+    <ClInclude Include="include\Interface\FontData.h" />
     <ClInclude Include="include\Interface\IAssetLibrary.h" />
     <ClInclude Include="include\Interface\IPhysicsQuery.h" />
     <ClInclude Include="include\Interface\ICollisionListener.h" />

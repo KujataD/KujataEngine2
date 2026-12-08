@@ -24,6 +24,7 @@
     <ClInclude Include="SpritePass.h" />
     <ClInclude Include="SpriteLayout.h" />
     <ClInclude Include="SpriteRenderer.h" />
+    <ClInclude Include="TextRenderer.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Animator.cpp" />
@@ -44,6 +45,7 @@
     <ClCompile Include="SpritePass.cpp" />
     <ClCompile Include="SpriteLayout.cpp" />
     <ClCompile Include="SpriteRenderer.cpp" />
+    <ClCompile Include="TextRenderer.cpp" />
   </ItemGroup>
   <Import Project="..\Module.props" />
   <Import Project="..\..\GraphicsKit\GraphicsKit.props" />

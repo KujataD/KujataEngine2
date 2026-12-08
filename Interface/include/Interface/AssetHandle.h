@@ -26,6 +26,13 @@ struct SoundHandle {
 };
 
 /// <summary>
+/// 読み込んだ文字の画像と表を指す番号で、0番は文字が1つもない物を表す。
+/// </summary>
+struct FontHandle {
+	uint32_t id = 0;
+};
+
+/// <summary>
 /// 読み込んだ骨の親子を指す番号で、0番は骨が1本もないことを表す。
 /// </summary>
 struct SkeletonHandle {

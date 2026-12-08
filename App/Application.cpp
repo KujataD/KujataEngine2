@@ -60,5 +60,6 @@ void Application::BuildScene(ServiceRegistry& services) {
 	ISceneSwitcher* sceneSwitcher = static_cast<ISceneSwitcher*>(services.Get(kSceneSwitcherServiceName));
 	sceneSwitcher->AddScene(SceneName::kTitle, [this](Scene* scene) { titleScene_.Build(scene); });
 	sceneSwitcher->AddScene(SceneName::kGame, [this](Scene* scene) { gameScene_.Build(scene); });
+	sceneSwitcher->AddScene(SceneName::kTutorial, [this](Scene* scene) { gameScene_.BuildTutorial(scene); });
 	sceneSwitcher->ChangeScene(SceneName::kTitle);
 }

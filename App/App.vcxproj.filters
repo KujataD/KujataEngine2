@@ -39,6 +39,8 @@
     <ClCompile Include="..\externals\BahamutAI\BahamutAICore\src\BahamutAI\Navigation\Pathfinding\AStar.cpp" />
     <ClCompile Include="..\externals\BahamutAI\BahamutAICore\src\BahamutAI\Navigation\NavigationUtil.cpp" />
     <ClCompile Include="Game\Listening.cpp" />
+    <ClCompile Include="Game\Target.cpp" />
+    <ClCompile Include="Game\TutorialRule.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="DemoScene.h" />
@@ -84,6 +86,8 @@
     <ClInclude Include="Rendering\VisionShadePass.h" />
     <ClInclude Include="TitleScene.h" />
     <ClInclude Include="Game\Listening.h" />
+    <ClInclude Include="Game\Target.h" />
+    <ClInclude Include="Game\TutorialRule.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Data\EngineResources\Shaders\Fullscreen.VS.hlsl" />

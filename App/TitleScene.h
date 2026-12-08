@@ -25,4 +25,7 @@ private:
 
 	// Setupで読んでおく自機のモデル。
 	KujataEngine::ModelHandles playerModel_;
+
+	// 案内の文に使う文字。
+	const KujataEngine::FontData* font_ = nullptr;
 };

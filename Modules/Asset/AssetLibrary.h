@@ -1,10 +1,12 @@
 ﻿#pragma once
 
+#include "FontLoader.h"
 #include "IMeshFileLoader.h"
 #include "ISoundFileLoader.h"
 #include "ITextureFileLoader.h"
 #include "Interface/IAssetLibrary.h"
 
+#include <deque>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -40,6 +42,8 @@ public:
 	ModelHandles LoadModel(const std::string& utf8Path) override;
 	TextureHandle LoadTexture(const std::string& utf8Path) override;
 	SoundHandle LoadSound(const std::string& utf8Path) override;
+	FontHandle LoadFont(const std::string& utf8Path) override;
+	const FontData& GetFontData(FontHandle handle) override;
 	std::filesystem::path GetDataDirectory() override;
 	std::filesystem::path GetEngineResourcesDirectory() override;
 	MeshHandle GetCubeMesh() override;
@@ -58,6 +62,7 @@ private:
 	TextureHandle LoadTextureFile(const std::filesystem::path& filePath);
 	TextureHandle ReadTextureFile(const std::filesystem::path& filePath);
 	SoundHandle ReadSoundFile(const std::filesystem::path& filePath);
+	FontHandle ReadFontFile(const std::filesystem::path& filePath);
 
 	std::filesystem::path dataDirectory_;
 
@@ -69,6 +74,10 @@ private:
 	// 鳴っている間は波形を読まれ続けるので、終了まで消さない。
 	std::vector<SoundData> sounds_;
 
+	// TextRendererが参照を持ち続けるので、足しても場所が動かないdequeにする。
+	std::deque<FontData> fonts_;
+	FontLoader fontLoader_;
+
 	std::map<std::wstring, IMeshFileLoader*> meshLoaders_;
 	std::map<std::wstring, ITextureFileLoader*> textureLoaders_;
 	std::map<std::wstring, ISoundFileLoader*> soundLoaders_;
@@ -77,6 +86,7 @@ private:
 	std::map<std::filesystem::path, ModelHandles> loadedModels_;
 	std::map<std::filesystem::path, TextureHandle> loadedTextures_;
 	std::map<std::filesystem::path, SoundHandle> loadedSounds_;
+	std::map<std::filesystem::path, FontHandle> loadedFonts_;
 };
 
 } // namespace KujataEngine

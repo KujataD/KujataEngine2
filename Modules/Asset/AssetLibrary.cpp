@@ -52,6 +52,9 @@ void AssetLibrary::Initialize(const std::filesystem::path& dataDirectory) {
 
 	// 0番は、骨のないモデルが指す空の骨組み。
 	skeletons_.push_back(SkeletonData());
+
+	// 文字の0番は、何も描かない文字のない表。
+	fonts_.push_back(FontData());
 }
 
 void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader* loader) {
@@ -90,6 +93,24 @@ SoundHandle AssetLibrary::LoadSound(const std::string& utf8Path) {
 	const SoundHandle handle = ReadSoundFile(filePath);
 	loadedSounds_[filePath] = handle;
 	return handle;
+}
+
+FontHandle AssetLibrary::LoadFont(const std::string& utf8Path) {
+	const std::filesystem::path filePath = (dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal();
+	if (loadedFonts_.count(filePath) > 0) {
+		return loadedFonts_[filePath];
+	}
+
+	const FontHandle handle = ReadFontFile(filePath);
+	loadedFonts_[filePath] = handle;
+	return handle;
+}
+
+const FontData& AssetLibrary::GetFontData(FontHandle handle) {
+	if (handle.id >= fonts_.size()) {
+		return fonts_[0];
+	}
+	return fonts_[handle.id];
 }
 
 std::filesystem::path AssetLibrary::GetDataDirectory() {
@@ -241,6 +262,23 @@ SoundHandle AssetLibrary::ReadSoundFile(const std::filesystem::path& filePath) {
 	SoundHandle handle;
 	handle.id = static_cast<uint32_t>(sounds_.size());
 	sounds_.push_back(std::move(sound));
+	return handle;
+}
+
+FontHandle AssetLibrary::ReadFontFile(const std::filesystem::path& filePath) {
+	FontData font;
+	std::filesystem::path texturePath;
+	std::string errorMessage;
+	if (!fontLoader_.Load(filePath, &font, &texturePath, &errorMessage)) {
+		printf("文字の表を読めなかったので、文字を描かずに続けます: %s (%s)\n", MakeUtf8FromPath(filePath).c_str(), errorMessage.c_str());
+		return FontHandle();
+	}
+
+	font.texture = LoadTextureFile(texturePath);
+
+	FontHandle handle;
+	handle.id = static_cast<uint32_t>(fonts_.size());
+	fonts_.push_back(std::move(font));
 	return handle;
 }
 
