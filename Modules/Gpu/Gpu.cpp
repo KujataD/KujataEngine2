@@ -18,6 +18,7 @@ std::vector<std::string> Gpu::GetRequiredServices() {
 void Gpu::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	IWindow* window = static_cast<IWindow*>(services.Get(kWindowServiceName));
 	KUJATA_ASSERT(window != nullptr);
+	window_ = window;
 
 	debugMessages_.EnableDebugLayer();
 
@@ -63,11 +64,43 @@ DXGI_FORMAT Gpu::GetDepthFormat() {
 	return depthBuffer_.GetFormat();
 }
 
+uint32_t Gpu::GetRenderTargetWidth() {
+	return swapChain_.GetWidth();
+}
+
+uint32_t Gpu::GetRenderTargetHeight() {
+	return swapChain_.GetHeight();
+}
+
 uint64_t Gpu::GetTimestampFrequency() {
 	UINT64 frequency = 0;
 	const HRESULT result = commandContext_.GetQueue()->GetTimestampFrequency(&frequency);
 	KUJATA_ASSERT(SUCCEEDED(result));
 	return frequency;
+}
+
+void Gpu::CreateDepthShaderView(D3D12_CPU_DESCRIPTOR_HANDLE destination) {
+	depthBuffer_.CreateShaderView(device_.GetDevice(), destination);
+}
+
+void Gpu::BeginDepthRead(ID3D12GraphicsCommandList* list) {
+	KUJATA_ASSERT(!isReadingDepth_);
+	isReadingDepth_ = true;
+
+	// 読んでいる深度は描き先につないでおけないので、描き先だけをつなぐ。
+	D3D12_CPU_DESCRIPTOR_HANDLE renderTargetView = swapChain_.GetCurrentRenderTargetView();
+	list->OMSetRenderTargets(1, &renderTargetView, FALSE, nullptr);
+	depthBuffer_.TransitionToRead(list);
+}
+
+void Gpu::EndDepthRead(ID3D12GraphicsCommandList* list) {
+	KUJATA_ASSERT(isReadingDepth_);
+	isReadingDepth_ = false;
+
+	depthBuffer_.TransitionToWrite(list);
+	D3D12_CPU_DESCRIPTOR_HANDLE renderTargetView = swapChain_.GetCurrentRenderTargetView();
+	D3D12_CPU_DESCRIPTOR_HANDLE depthView = depthBuffer_.GetView();
+	list->OMSetRenderTargets(1, &renderTargetView, FALSE, &depthView);
 }
 
 void Gpu::ExecuteImmediately(std::function<void(ID3D12GraphicsCommandList*)> recordCommands) {
@@ -78,6 +111,9 @@ void Gpu::ExecuteImmediately(std::function<void(ID3D12GraphicsCommandList*)> rec
 }
 
 void Gpu::BeginFrame() {
+	// Windowより後に起動するので、メッセージを処理して大きさが変わった後にここへ来る。
+	ResizeIfWindowChanged();
+
 	commandContext_.Begin();
 
 	ID3D12GraphicsCommandList* list = commandContext_.GetList();
@@ -92,6 +128,9 @@ void Gpu::BeginFrame() {
 }
 
 void Gpu::EndFrame() {
+	// EndDepthReadの呼び忘れは、次のフレームの描画を壊すので止める。
+	KUJATA_ASSERT(!isReadingDepth_);
+
 	swapChain_.TransitionToPresent(commandContext_.GetList());
 	commandContext_.Execute();
 
@@ -108,6 +147,23 @@ void Gpu::StopIfGpuErrorFound() {
 	// Releaseではアサートが消えるので、呼び出しを条件の中に書かない。
 	const bool hasError = debugMessages_.PrintProblems();
 	KUJATA_ASSERT(!hasError);
+}
+
+void Gpu::ResizeIfWindowChanged() {
+	const UINT width = static_cast<UINT>(window_->GetClientWidth());
+	const UINT height = static_cast<UINT>(window_->GetClientHeight());
+
+	// 最小化の間は大きさが0になり、0では作れないので、前の大きさのまま描く。
+	if (width == 0 || height == 0) {
+		return;
+	}
+	if (width == swapChain_.GetWidth() && height == swapChain_.GetHeight()) {
+		return;
+	}
+
+	// 前のフレームの終わりでGPUの完了を待っているので、ここではもう誰も描き先を使っていない。
+	swapChain_.Resize(device_.GetDevice(), width, height);
+	depthBuffer_.Resize(device_.GetDevice(), width, height);
 }
 
 } // namespace KujataEngine

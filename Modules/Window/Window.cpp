@@ -19,6 +19,12 @@ static LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARA
 		return 1;
 	}
 
+	// 描画できる領域の上だけ、カーソルを出さないと答える。TRUEを返さないと既定の矢印に戻される。
+	if (message == WM_SETCURSOR && LOWORD(lparam) == HTCLIENT && window != nullptr && !window->IsCursorVisible()) {
+		SetCursor(nullptr);
+		return TRUE;
+	}
+
 	// 閉じる操作ではGpuが描いている窓を消さず、ループの終了だけを頼む。
 	if (message == WM_CLOSE) {
 		PostQuitMessage(0);
@@ -114,6 +120,40 @@ int Window::GetClientHeight() {
 
 void Window::AddMessageHandler(std::function<bool(void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam)> handler) {
 	messageHandlers_.push_back(handler);
+}
+
+void Window::SetCursorVisible(bool isVisible) {
+	isCursorVisible_ = isVisible;
+
+	// WM_SETCURSORはマウスが動くまで届かないので、今マウスが領域の上にいれば、すぐに切り替える。
+	POINT cursor = {};
+	RECT client = {};
+	HWND hwnd = static_cast<HWND>(handle_);
+	if (hwnd == nullptr || !GetCursorPos(&cursor) || !ScreenToClient(hwnd, &cursor) || !GetClientRect(hwnd, &client)) {
+		return;
+	}
+	if (PtInRect(&client, cursor)) {
+		SetCursor(isVisible ? LoadCursor(nullptr, IDC_ARROW) : nullptr);
+	}
+}
+
+bool Window::SetCursorPosition(int x, int y) {
+	// ほかのアプリを使っている間にカーソルを奪わないように、前面のときだけ動かす。
+	HWND hwnd = static_cast<HWND>(handle_);
+	if (hwnd == nullptr || GetForegroundWindow() != hwnd) {
+		return false;
+	}
+
+	POINT position = {x, y};
+	if (!ClientToScreen(hwnd, &position)) {
+		return false;
+	}
+	return SetCursorPos(position.x, position.y) != FALSE;
+}
+
+void Window::Close() {
+	// 閉じるボタンと同じ道を通して、終了の手順を1つにする。
+	PostMessage(static_cast<HWND>(handle_), WM_CLOSE, 0, 0);
 }
 
 bool Window::DispatchToMessageHandlers(void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam) {

@@ -5,50 +5,48 @@
     <RootNamespace>Renderer</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <ClInclude Include="ConstantBuffer.h" />
+    <ClInclude Include="Animator.h" />
+    <ClInclude Include="Camera.h" />
+    <ClInclude Include="DebugCamera.h" />
+    <ClInclude Include="DirectionalLight.h" />
     <ClInclude Include="GpuAssetTable.h" />
-    <ClInclude Include="GpuBuffer.h" />
-    <ClInclude Include="GpuTimer.h" />
-    <ClInclude Include="IndexBuffer.h" />
-    <ClInclude Include="IRenderPass.h" />
-    <ClInclude Include="IRenderPipeline.h" />
+    <ClInclude Include="MeshRenderer.h" />
+    <ClInclude Include="ObjectLighting.h" />
     <ClInclude Include="OpaquePass.h" />
-    <ClInclude Include="PipelineState.h" />
-    <ClInclude Include="PointCloudPass.h" />
-    <ClInclude Include="RenderContext.h" />
     <ClInclude Include="Renderer.h" />
+    <ClInclude Include="RenderPassList.h" />
+    <ClInclude Include="RendererComponents.h" />
     <ClInclude Include="RenderQueue.h" />
-    <ClInclude Include="ShaderCompiler.h" />
-    <ClInclude Include="ShaderResourceHeap.h" />
-    <ClInclude Include="StandardRenderPipeline.h" />
-    <ClInclude Include="Texture.h" />
-    <ClInclude Include="UploadBuffer.h" />
-    <ClInclude Include="VertexBuffer.h" />
+    <ClInclude Include="RenderSystem.h" />
+    <ClInclude Include="SkeletonPose.h" />
+    <ClInclude Include="SkinnedMeshRenderer.h" />
+    <ClInclude Include="SkinnedPass.h" />
+    <ClInclude Include="SpritePass.h" />
+    <ClInclude Include="SpriteLayout.h" />
+    <ClInclude Include="SpriteRenderer.h" />
+    <ClInclude Include="TextRenderer.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="ConstantBuffer.cpp" />
+    <ClCompile Include="Animator.cpp" />
+    <ClCompile Include="Camera.cpp" />
+    <ClCompile Include="DebugCamera.cpp" />
+    <ClCompile Include="DirectionalLight.cpp" />
     <ClCompile Include="GpuAssetTable.cpp" />
-    <ClCompile Include="GpuBuffer.cpp" />
-    <ClCompile Include="GpuTimer.cpp" />
-    <ClCompile Include="IndexBuffer.cpp" />
+    <ClCompile Include="MeshRenderer.cpp" />
+    <ClCompile Include="ObjectLighting.cpp" />
     <ClCompile Include="OpaquePass.cpp" />
-    <ClCompile Include="PipelineState.cpp" />
-    <ClCompile Include="PointCloudPass.cpp" />
     <ClCompile Include="Renderer.cpp" />
+    <ClCompile Include="RenderPassList.cpp" />
     <ClCompile Include="RenderQueue.cpp" />
-    <ClCompile Include="ShaderCompiler.cpp" />
-    <ClCompile Include="ShaderResourceHeap.cpp" />
-    <ClCompile Include="StandardRenderPipeline.cpp" />
-    <ClCompile Include="Texture.cpp" />
-    <ClCompile Include="UploadBuffer.cpp" />
-    <ClCompile Include="VertexBuffer.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Shaders\Object3D.PS.hlsl" />
-    <None Include="Shaders\Object3D.VS.hlsl" />
-    <None Include="Shaders\PointCloud.PS.hlsl" />
-    <None Include="Shaders\PointCloud.VS.hlsl" />
-    <None Include="Shaders\PointCloudUpdate.CS.hlsl" />
+    <ClCompile Include="RenderSystem.cpp" />
+    <ClCompile Include="SkeletonPose.cpp" />
+    <ClCompile Include="SkinnedMeshRenderer.cpp" />
+    <ClCompile Include="SkinnedPass.cpp" />
+    <ClCompile Include="SpritePass.cpp" />
+    <ClCompile Include="SpriteLayout.cpp" />
+    <ClCompile Include="SpriteRenderer.cpp" />
+    <ClCompile Include="TextRenderer.cpp" />
   </ItemGroup>
   <Import Project="..\Module.props" />
+  <Import Project="..\..\GraphicsKit\GraphicsKit.props" />
 </Project>

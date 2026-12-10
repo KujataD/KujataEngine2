@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Core/Math/Vector3.h"
-#include "Framework/Component.h"
+#include "SceneGraph/Component.h"
 #include "Interface/ICollisionListener.h"
-#include "AABB.h"
-#include "ShapeUtil.h"
+#include "Core/Geometry/AABB.h"
+#include "Core/Geometry/Intersection.h"
 #include <cstdint>
 
 namespace KujataEngine {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{A4D7C2E9-5B13-4F86-9C20-8E1B6A3D7F45}</ProjectGuid>
+    <RootNamespace>Effects</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClInclude Include="EffectPass.h" />
+    <ClInclude Include="Effects.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="EffectPass.cpp" />
+    <ClCompile Include="Effects.cpp" />
+  </ItemGroup>
+  <Import Project="..\Module.props" />
+  <Import Project="..\..\GraphicsKit\GraphicsKit.props" />
+</Project>

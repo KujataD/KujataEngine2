@@ -47,13 +47,14 @@ void AssetLibrary::Initialize(const std::filesystem::path& dataDirectory) {
 
 	images_.push_back(CreateOnePixelImage(255, 255, 255));
 
-	// 点群の0番は、原点にある白い1点にする。
-	PointCloudTarget fallbackTarget = {};
-	fallbackTarget.normal = { 0.0f, 1.0f, 0.0f };
-	fallbackTarget.color = { 1.0f, 1.0f, 1.0f };
-	PointCloudData fallbackPointCloud;
-	fallbackPointCloud.targets.push_back(fallbackTarget);
-	pointClouds_.push_back(fallbackPointCloud);
+	// 音の0番は、波形のない何も鳴らない音にする。
+	sounds_.push_back(SoundData());
+
+	// 0番は、骨のないモデルが指す空の骨組み。
+	skeletons_.push_back(SkeletonData());
+
+	// 文字の0番は、何も描かない文字のない表。
+	fonts_.push_back(FontData());
 }
 
 void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader* loader) {
@@ -62,6 +63,10 @@ void AssetLibrary::AddMeshLoader(const std::wstring& extension, IMeshFileLoader*
 
 void AssetLibrary::AddTextureLoader(const std::wstring& extension, ITextureFileLoader* loader) {
 	textureLoaders_[extension] = loader;
+}
+
+void AssetLibrary::AddSoundLoader(const std::wstring& extension, ISoundFileLoader* loader) {
+	soundLoaders_[extension] = loader;
 }
 
 ModelHandles AssetLibrary::LoadModel(const std::string& utf8Path) {
@@ -79,8 +84,42 @@ TextureHandle AssetLibrary::LoadTexture(const std::string& utf8Path) {
 	return LoadTextureFile((dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal());
 }
 
+SoundHandle AssetLibrary::LoadSound(const std::string& utf8Path) {
+	const std::filesystem::path filePath = (dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal();
+	if (loadedSounds_.count(filePath) > 0) {
+		return loadedSounds_[filePath];
+	}
+
+	const SoundHandle handle = ReadSoundFile(filePath);
+	loadedSounds_[filePath] = handle;
+	return handle;
+}
+
+FontHandle AssetLibrary::LoadFont(const std::string& utf8Path) {
+	const std::filesystem::path filePath = (dataDirectory_ / MakePathFromUtf8(utf8Path)).lexically_normal();
+	if (loadedFonts_.count(filePath) > 0) {
+		return loadedFonts_[filePath];
+	}
+
+	const FontHandle handle = ReadFontFile(filePath);
+	loadedFonts_[filePath] = handle;
+	return handle;
+}
+
+const FontData& AssetLibrary::GetFontData(FontHandle handle) {
+	if (handle.id >= fonts_.size()) {
+		return fonts_[0];
+	}
+	return fonts_[handle.id];
+}
+
 std::filesystem::path AssetLibrary::GetDataDirectory() {
 	return dataDirectory_;
+}
+
+std::filesystem::path AssetLibrary::GetEngineResourcesDirectory() {
+	// ゲームのデータと一緒にexeの隣へ配るので、データのフォルダの中に置く。
+	return dataDirectory_ / L"EngineResources";
 }
 
 MeshHandle AssetLibrary::GetCubeMesh() {
@@ -112,18 +151,6 @@ MeshHandle AssetLibrary::AddMesh(const MeshData& mesh) {
 	return handle;
 }
 
-PointCloudHandle AssetLibrary::AddPointCloud(const PointCloudData& pointCloud) {
-	if (pointCloud.targets.empty()) {
-		printf("空の点群は登録できないので、代わりの1点を使います。\n");
-		return PointCloudHandle();
-	}
-
-	PointCloudHandle handle;
-	handle.id = static_cast<uint32_t>(pointClouds_.size());
-	pointClouds_.push_back(pointCloud);
-	return handle;
-}
-
 uint32_t AssetLibrary::GetMeshCount() {
 	return static_cast<uint32_t>(meshes_.size());
 }
@@ -133,6 +160,13 @@ const MeshData& AssetLibrary::GetMeshData(MeshHandle handle) {
 		return meshes_[0];
 	}
 	return meshes_[handle.id];
+}
+
+const SkeletonData& AssetLibrary::GetSkeletonData(SkeletonHandle handle) {
+	if (handle.id >= skeletons_.size()) {
+		return skeletons_[0];
+	}
+	return skeletons_[handle.id];
 }
 
 uint32_t AssetLibrary::GetTextureCount() {
@@ -146,15 +180,11 @@ const ImageData& AssetLibrary::GetImageData(TextureHandle handle) {
 	return images_[handle.id];
 }
 
-uint32_t AssetLibrary::GetPointCloudCount() {
-	return static_cast<uint32_t>(pointClouds_.size());
-}
-
-const PointCloudData& AssetLibrary::GetPointCloudData(PointCloudHandle handle) {
-	if (handle.id >= pointClouds_.size()) {
-		return pointClouds_[0];
+const SoundData& AssetLibrary::GetSoundData(SoundHandle handle) {
+	if (handle.id >= sounds_.size()) {
+		return sounds_[0];
 	}
-	return pointClouds_[handle.id];
+	return sounds_[handle.id];
 }
 
 ModelHandles AssetLibrary::ReadModelFile(const std::filesystem::path& filePath) {
@@ -172,6 +202,10 @@ ModelHandles AssetLibrary::ReadModelFile(const std::filesystem::path& filePath) 
 
 	ModelHandles handles;
 	handles.mesh = AddMesh(loaded.mesh);
+	if (!loaded.skeleton.bones.empty()) {
+		handles.skeleton.id = static_cast<uint32_t>(skeletons_.size());
+		skeletons_.push_back(std::move(loaded.skeleton));
+	}
 
 	// 画像の指定がないのは失敗ではないので、ピンクではなく白で描く。
 	if (loaded.texturePath.empty()) {
@@ -209,6 +243,42 @@ TextureHandle AssetLibrary::ReadTextureFile(const std::filesystem::path& filePat
 	TextureHandle handle;
 	handle.id = static_cast<uint32_t>(images_.size());
 	images_.push_back(std::move(image));
+	return handle;
+}
+
+SoundHandle AssetLibrary::ReadSoundFile(const std::filesystem::path& filePath) {
+	const std::wstring extension = GetLowerExtension(filePath);
+	if (soundLoaders_.count(extension) == 0) {
+		printf("対応していない音の形式なので、鳴らさずに続けます: %s\n", MakeUtf8FromPath(filePath).c_str());
+		return SoundHandle();
+	}
+
+	SoundData sound;
+	if (!soundLoaders_[extension]->Load(filePath, &sound)) {
+		printf("音を読めなかったので、鳴らさずに続けます: %s\n", MakeUtf8FromPath(filePath).c_str());
+		return SoundHandle();
+	}
+
+	SoundHandle handle;
+	handle.id = static_cast<uint32_t>(sounds_.size());
+	sounds_.push_back(std::move(sound));
+	return handle;
+}
+
+FontHandle AssetLibrary::ReadFontFile(const std::filesystem::path& filePath) {
+	FontData font;
+	std::filesystem::path texturePath;
+	std::string errorMessage;
+	if (!fontLoader_.Load(filePath, &font, &texturePath, &errorMessage)) {
+		printf("文字の表を読めなかったので、文字を描かずに続けます: %s (%s)\n", MakeUtf8FromPath(filePath).c_str(), errorMessage.c_str());
+		return FontHandle();
+	}
+
+	font.texture = LoadTextureFile(texturePath);
+
+	FontHandle handle;
+	handle.id = static_cast<uint32_t>(fonts_.size());
+	fonts_.push_back(std::move(font));
 	return handle;
 }
 

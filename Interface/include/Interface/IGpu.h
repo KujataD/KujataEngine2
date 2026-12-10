@@ -8,6 +8,7 @@
 struct ID3D12Device;
 struct ID3D12CommandQueue;
 struct ID3D12GraphicsCommandList;
+struct D3D12_CPU_DESCRIPTOR_HANDLE;
 
 namespace KujataEngine {
 
@@ -19,6 +20,9 @@ const char* const kGpuServiceName = "Gpu";
 /// </summary>
 class IGpu {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kGpuServiceName;
+
 	virtual ~IGpu() = default;
 
 	/// <summary>
@@ -47,9 +51,30 @@ public:
 	virtual DXGI_FORMAT GetDepthFormat() = 0;
 
 	/// <summary>
+	/// 描き先の幅と高さを返す。ウィンドウが最小化されている間は、前の大きさのまま。
+	/// </summary>
+	virtual uint32_t GetRenderTargetWidth() = 0;
+	virtual uint32_t GetRenderTargetHeight() = 0;
+
+	/// <summary>
 	/// GPUのタイムスタンプが1秒に進む数を返し、タイムスタンプの差を秒に直すのに使う。
 	/// </summary>
 	virtual uint64_t GetTimestampFrequency() = 0;
+
+	/// <summary>
+	/// 深度をシェーダーから読むための名札を、destinationの場所に書く。ウィンドウの大きさが変わると古くなるので、使うフレームごとに呼ぶ。
+	/// </summary>
+	virtual void CreateDepthShaderView(D3D12_CPU_DESCRIPTOR_HANDLE destination) = 0;
+
+	/// <summary>
+	/// 深度をピクセルシェーダーから読める状態にして、描き先から深度を外す。フレームの中で呼び、必ずEndDepthReadと対にする。
+	/// </summary>
+	virtual void BeginDepthRead(ID3D12GraphicsCommandList* list) = 0;
+
+	/// <summary>
+	/// 深度を書ける状態に戻して、描き先と深度をつなぎ直す。
+	/// </summary>
+	virtual void EndDepthRead(ID3D12GraphicsCommandList* list) = 0;
 
 	/// <summary>
 	/// 渡された処理で命令を書いてGPUに実行させ、完了まで待つので、フレームの外で呼ぶ。

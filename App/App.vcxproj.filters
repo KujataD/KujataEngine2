@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="DemoScene.cpp" />
+    <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="DemoScene.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Data\EngineResources\Shaders\Fullscreen.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Line.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Line.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Object3D.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Object3D.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleDraw.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleDraw.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleSimulation.CS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Sprite.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Sprite.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ThickLine.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ThickLine.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Effect.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Effect.VS.hlsl" />
+  </ItemGroup>
+</Project>

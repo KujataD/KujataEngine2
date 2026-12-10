@@ -15,6 +15,9 @@ const char* const kInputActionsServiceName = "InputActions";
 /// </summary>
 class IInputActions {
 public:
+	// Component::GetServiceが型から引く名前。
+	static inline const char* const kServiceName = kInputActionsServiceName;
+
 	virtual ~IInputActions() = default;
 
 	// アクションの登録は準備の段階で行う。

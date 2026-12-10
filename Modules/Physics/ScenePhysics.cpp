@@ -1,9 +1,9 @@
 #include "ScenePhysics.h"
-#include "Framework/Scene.h"
+#include "SceneGraph/Scene.h"
 #include "ColliderComponent.h"
 #include "RigidbodyComponent.h"
-#include "Core/Math/MathUtil.h"
-#include "ShapeUtil.h"
+#include "Core/Math/Matrix4x4.h"
+#include "Core/Geometry/Intersection.h"
 
 namespace KujataEngine {
 
@@ -113,8 +113,9 @@ void ScenePhysics::IntegrateRigidbodies(Scene& scene, float deltaTime) {
 	if (deltaTime <= 0.0f) {
 		return;
 	}
-	for (GameObject* gameObject : scene.GetGameObjects()) {
-		if (!gameObject || !gameObject->IsActive()) {
+	for (const std::unique_ptr<GameObject>& gameObject : scene.GetGameObjects()) {
+		// 削除の印が付いた物は、消えるまでの間も当たらず動かない。
+		if (!gameObject || !gameObject->IsActive() || gameObject->IsDestroyed()) {
 			continue;
 		}
 		RigidbodyComponent* rigidbody = gameObject->GetComponent<RigidbodyComponent>();

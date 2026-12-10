@@ -13,3 +13,9 @@ externals/DirectXTex/Bin/
 
 # imguiが起動した場所に保存する、ウィンドウの配置
 imgui.ini
+
+# 設計の関門の状態(PCごと)
+.claude/design-gate/
+# 前の理解チェックの関門の記録
+.claude/learning-gate/
+.claude/settings.local.json

@@ -1,8 +1,11 @@
 ﻿#pragma once
 
 #include "AssetLibrary.h"
+#include "AssimpMeshLoader.h"
 #include "Core/IModule.h"
+#include "MediaFoundationSoundLoader.h"
 #include "ObjMeshLoader.h"
+#include "WavSoundLoader.h"
 #include "WicTextureLoader.h"
 
 namespace KujataEngine {
@@ -19,7 +22,10 @@ public:
 private:
 	AssetLibrary library_;
 	ObjMeshLoader objMeshLoader_;
+	AssimpMeshLoader assimpMeshLoader_;
 	WicTextureLoader wicTextureLoader_;
+	WavSoundLoader wavSoundLoader_;
+	MediaFoundationSoundLoader mediaFoundationSoundLoader_;
 	bool hasInitializedCom_ = false;
 };
 

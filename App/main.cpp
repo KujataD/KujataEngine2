@@ -1,15 +1,4 @@
-#include "Asset/Asset.h"
-#include "Console/Console.h"
-#include "Core/App.h"
-#include "DemoScene.h"
-#include "Gpu/Gpu.h"
-#include "ImGuiModule/ImGuiModule.h"
-#include "Input/Input.h"
-#include "Physics/Physics.h"
-#include "Renderer/Renderer.h"
-#include "Scene/SceneModule.h"
-#include "Time/Time.h"
-#include "Window/Window.h"
+#include "Application.h"
 
 #include <Windows.h>
 
@@ -17,52 +6,7 @@ int main() {
 	// コンソールをUTF-8にそろえる。
 	SetConsoleOutputCP(CP_UTF8);
 
-	KujataEngine::App app;
-
-	// ほかのモジュールより先に、今のフレームの秒数を測る。
-	KujataEngine::Time timeModule;
-	app.Add(&timeModule);
-
-	// ウィンドウを作ってAppに入れると、閉じたときにループが終わる。
-	KujataEngine::Window window(L"LE2B_03_オオツカ_ダイチ", 1280, 720);
-	app.Add(&window);
-
-	KujataEngine::Input input;
-	app.Add(&input);
-
-	KujataEngine::Gpu gpu;
-	app.Add(&gpu);
-
-	KujataEngine::Asset asset;
-	app.Add(&asset);
-
-	KujataEngine::Renderer renderer;
-	app.Add(&renderer);
-
-	// シーンやほかのモジュールが、フレームの中でimguiのウィンドウを組めるようにする。
-	KujataEngine::ImGuiModule imguiModule;
-	app.Add(&imguiModule);
-
-	KujataEngine::SceneModule sceneModule;
-	app.Add(&sceneModule);
-
-	KujataEngine::Physics physics;
-	app.Add(&physics);
-
-	// ターミナルに打ったコマンドを実行できるようにする。
-	KujataEngine::Console console;
-	app.Add(&console);
-
-	// Assetなどの起動が終わってからシーンを作る。
-	app.SetSetup([&sceneModule](KujataEngine::ServiceRegistry& services) {
-		KujataEngine::IAssetLibrary* assets = static_cast<KujataEngine::IAssetLibrary*>(services.Get(KujataEngine::kAssetLibraryServiceName));
-		KujataEngine::IInputActions* inputActions = static_cast<KujataEngine::IInputActions*>(services.Get(KujataEngine::kInputActionsServiceName));
-		KujataEngine::ITime* time = static_cast<KujataEngine::ITime*>(services.Get(KujataEngine::kTimeServiceName));
-		KujataEngine::IWindow* window = static_cast<KujataEngine::IWindow*>(services.Get(KujataEngine::kWindowServiceName));
-		KujataEngine::IConsoleCommands* consoleCommands = static_cast<KujataEngine::IConsoleCommands*>(services.Get(KujataEngine::kConsoleCommandsServiceName));
-		BuildDemoScene(sceneModule.GetScene(), assets, inputActions, time, window, consoleCommands);
-	});
-
-	app.Run();
+	Application application;
+	application.Run();
 	return 0;
 }

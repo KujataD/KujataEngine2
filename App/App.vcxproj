@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|x64">
@@ -52,7 +52,13 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(ProjectDir)..\Core\include;$(ProjectDir)..\Interface\include;$(ProjectDir)..\Framework\include;$(ProjectDir)..\Modules;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)..\Core\include;$(ProjectDir)..\Interface\include;$(ProjectDir)..\SceneGraph\include;$(ProjectDir)..\Modules;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <!-- 描画の部品が読み込むWindows.hのminとmaxのマクロが、std::minとstd::maxを壊さないようにする。 -->
+      <PreprocessorDefinitions>NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <!-- エンジンのまとめヘッダーを一度だけコンパイルし、全部のソースの先頭で自動で読む。 -->
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <ForcedIncludeFiles>pch.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -77,25 +83,50 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <PostBuildEvent>
       <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
 copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"
-xcopy /E /I /Y "$(ProjectDir)..\Modules\Renderer\Shaders" "$(TargetDir)Data\Renderer\Shaders"
 xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="DemoScene.cpp" />
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="Application.cpp" />
     <ClCompile Include="main.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="DemoScene.h" />
+    <ClInclude Include="Application.h" />
+    <ClInclude Include="KujataEngine.h" />
+    <ClInclude Include="pch.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Data\EngineResources\Shaders\Fullscreen.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Effect.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Effect.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Line.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Line.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Object3D.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Object3D.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleDraw.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleDraw.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ParticleSimulation.CS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Sprite.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\Sprite.VS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ThickLine.PS.hlsl" />
+    <None Include="Data\EngineResources\Shaders\ThickLine.VS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Core\Core.vcxproj">
       <Project>{2D9C4F16-7A3E-4B58-8E21-6C1F0A93D7B2}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Framework\Framework.vcxproj">
+    <ProjectReference Include="..\SceneGraph\SceneGraph.vcxproj">
       <Project>{1EC34E72-ADC4-401D-BD88-BC331E428EA9}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Modules\QuitAfterFrames\QuitAfterFrames.vcxproj">
       <Project>{9F4A6E03-1B7D-4C92-A5E8-D30B7F2C6A15}</Project>
     </ProjectReference>
-    <ProjectReference Include="..\Modules\Scene\Scene.vcxproj">
+    <ProjectReference Include="..\Modules\SceneRunner\SceneRunner.vcxproj">
       <Project>{098c7c72-a6f4-41d0-be65-c060d081b0ea}</Project>
     </ProjectReference>
     <ProjectReference Include="..\Modules\Audio\Audio.vcxproj">
@@ -128,6 +159,17 @@ xcopy /E /I /Y "$(ProjectDir)Data" "$(TargetDir)Data\Game"</Command>
     <ProjectReference Include="..\Modules\ImGuiModule\ImGuiModule.vcxproj">
       <Project>{59AE657B-97FF-4B67-9C3D-AE82C00F90C1}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\Modules\LineRendering\LineRendering.vcxproj">
+      <Project>{3B8F1D27-6C4E-4A95-8E2D-7F1A9C5B3E61}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Modules\Effects\Effects.vcxproj">
+      <Project>{A4D7C2E9-5B13-4F86-9C20-8E1B6A3D7F45}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\Modules\ParticleRendering\ParticleRendering.vcxproj">
+      <Project>{7C2E5A91-3D48-4F6B-B0A7-9E14C6D82F35}</Project>
+    </ProjectReference>
   </ItemGroup>
+  <Import Project="..\GraphicsKit\GraphicsKit.props" />
+  <Import Project="..\externals\imgui.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

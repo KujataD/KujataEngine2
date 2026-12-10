@@ -2,6 +2,8 @@
 
 #include "Core/Assert.h"
 
+#include <filesystem>
+
 #ifdef USE_IMGUI
 #include <imgui.h>
 #include <imgui_impl_dx12.h>
@@ -17,6 +19,10 @@ namespace KujataEngine {
 
 // imguiのテクスチャの名札を置ける数。
 static const UINT kDescriptorHeapCapacity = 64;
+
+// 日本語を出すための文字のファイルと大きさ。
+static const char* const kJapaneseFontPath = "C:\\Windows\\Fonts\\meiryo.ttc";
+static const float kFontSize = 16.0f;
 
 // imguiが頂点のバッファを使い回す枚数で、画面に出す画像の枚数とそろえる。
 static const int kFramesInFlight = 2;
@@ -61,6 +67,11 @@ void ImGuiModule::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 	// ウィンドウどうしをつなげて並べられるようにする。
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
+	// 標準の文字には日本語がないので、Windowsに日本語の文字があれば使う。
+	if (std::filesystem::exists(kJapaneseFontPath)) {
+		ImGui::GetIO().Fonts->AddFontFromFileTTF(kJapaneseFontPath, kFontSize);
+	}
+
 	ImGui_ImplWin32_Init(window->GetNativeHandle());
 
 	ImGui_ImplDX12_InitInfo initInfo = {};
@@ -78,6 +89,10 @@ void ImGuiModule::Startup(ServiceRegistry& services, FrameLoop& frameLoop) {
 
 	// マウスやキーのメッセージを、窓より先にimguiへ渡す。
 	window->AddMessageHandler([](void* windowHandle, uint32_t message, uint64_t wparam, int64_t lparam) {
+		// imguiは答えるといつも矢印に戻すので、imguiの窓の上でないときは、カーソルの見た目を窓に任せる。
+		if (message == WM_SETCURSOR && !ImGui::GetIO().WantCaptureMouse) {
+			return false;
+		}
 		return ImGui_ImplWin32_WndProcHandler(static_cast<HWND>(windowHandle), message, static_cast<WPARAM>(wparam), static_cast<LPARAM>(lparam)) != 0;
 	});
 
@@ -151,6 +166,9 @@ void ImGuiModule::BeginFrame() {
 	ImGui_ImplDX12_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 	ImGui::NewFrame();
+
+	// 画面の端にウィンドウを貼り付けられるようにし、真ん中は透かしてゲームの画面を見せる。
+	ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
 }
 
 void ImGuiModule::Draw() {
